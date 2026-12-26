@@ -29,6 +29,8 @@
     <dependency>
       <groupId>${project.groupId}</groupId>
       <artifactId>blaze-persistence-integration-jackson-jakarta</artifactId>
+      <!-- Not needed by the integration itself and clashes with the Jackson 3 variant, so don't force it on users -->
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>
