@@ -64,7 +64,13 @@ public class EntityViewAwareObjectMapper {
         });
         this.objectMapper = objectMapper.rebuild()
                 .addModule(module)
+                // We need this property, otherwise Jackson thinks it can use non-visible setters as mutators
                 .disable(MapperFeature.INFER_PROPERTY_MUTATORS)
+                // Obviously, we don't want fields to be set which are final because these are read-only
+                .disable(MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS)
+                // Collection setters are made "invisible" below, so that a SetterlessProperty merges values into existing collections.
+                // Jackson 3 disables this by default, in which case collection values would be silently dropped
+                .enable(MapperFeature.USE_GETTERS_AS_SETTERS)
                 .changeDefaultVisibility(existing -> new VisibilityChecker(JsonAutoDetect.Visibility.DEFAULT) {
                     @Override
                     public boolean isSetterVisible(AnnotatedMethod method) {
@@ -84,6 +90,7 @@ public class EntityViewAwareObjectMapper {
                         final ViewMetamodel metamodel = entityViewManager.getMetamodel();
                         ManagedViewType<?> managedViewType = metamodel.managedView(declaringClass);
                         if (managedViewType == null) {
+                            // This could be the implementation class, so check the super class
                             Class<?> superclass = declaringClass.getSuperclass();
                             if (superclass != Object.class) {
                                 ManagedViewType<?> managedViewTypeSuper = metamodel.managedView(superclass);
@@ -91,6 +98,7 @@ public class EntityViewAwareObjectMapper {
                                     managedViewType = managedViewTypeSuper;
                                 }
                             }
+                            // If it is not, check the interfaces
                             if (managedViewType == null) {
                                 for (Class<?> interfaceClass : declaringClass.getInterfaces()) {
                                     ManagedViewType<?> managedViewTypeInterface = metamodel.managedView(interfaceClass);
@@ -100,10 +108,12 @@ public class EntityViewAwareObjectMapper {
                                     }
                                 }
                             }
+                            // If this is not an entity view, the setter is visible
                             if (managedViewType == null) {
                                 return true;
                             }
                         }
+                        // If this is an entity view, the setter is only visible if this is a singular attribute
                         String attributeName = Character.toLowerCase(setterName.charAt(3)) + setterName.substring(4);
                         MethodAttribute<?, ?> attribute = managedViewType.getAttribute(attributeName);
                         return attribute == null || !attribute.isCollection();

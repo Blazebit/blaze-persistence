@@ -57,9 +57,12 @@ public class EntityViewReferenceDeserializer extends ValueDeserializer<Object> {
     @Override
     public Object deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws JacksonException {
         JsonNode treeNode = deserializationContext.readTree(jsonParser);
+        // Consume (i.e. remove from the payload json tree) the id if we are going to use getReference
         Object id = retrieveId(jsonParser, deserializationContext, treeNode, !creatable || updatable);
         Object reference;
 
+        // We create also creatable & updatable views if no id is given
+        // If an id is given in such a case, we create a reference for updates
         if (creatable && (!updatable || id == null)) {
             reference = entityViewManager.create(entityViewClass);
         } else if (id != null) {
