@@ -71,6 +71,7 @@
                 <module>4.0</module>
                 <module>webmvc</module>
                 <module>webmvc-jakarta</module>
+                <module>webmvc-jackson-3-jakarta</module>
                 <module>webflux</module>
                 <module>testsuite</module>
                 <module>asm-debug-all</module>

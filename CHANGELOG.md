@@ -7,6 +7,8 @@ Changes that happened in releases
 ### New features
 
 * Ensure support for Spring Boot/Data 4.2
+* Add Jackson 3 integration through `blaze-persistence-integration-jackson-3` and `blaze-persistence-integration-jackson-3-jakarta`
+* Add Spring WebMvc integration for Jackson 3 through `blaze-persistence-integration-spring-data-webmvc-jackson-3-jakarta`
 
 ### Bug fixes
 

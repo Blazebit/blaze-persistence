@@ -19,6 +19,8 @@
     <version.spring.boot>${version.spring-data-3.1-spring-boot}</version.spring.boot>
     <version.hibernate>${version.hibernate-6.2}</version.hibernate>
     <kotlin.version>1.7.22</kotlin.version>
+    <!-- Only compiles the tests. Separate from kotlin.version, since old compilers don't run on recent JDKs -->
+    <kotlin.compiler.version>2.4.21</kotlin.compiler.version>
   </properties>
 
   <dependencies>
@@ -29,6 +31,8 @@
     <dependency>
       <groupId>${project.groupId}</groupId>
       <artifactId>blaze-persistence-integration-jackson-jakarta</artifactId>
+      <!-- Not needed by the integration itself and clashes with the Jackson 3 variant, so don't force it on users -->
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>
@@ -184,7 +188,7 @@
       <plugin>
         <groupId>org.jetbrains.kotlin</groupId>
         <artifactId>kotlin-maven-plugin</artifactId>
-        <version>${kotlin.version}</version>
+        <version>${kotlin.compiler.version}</version>
         <executions>
           <execution>
             <id>test-compile</id>
