@@ -19,6 +19,7 @@ import com.blazebit.persistence.impl.builder.expression.ExpressionBuilderEndedLi
 import com.blazebit.persistence.impl.builder.predicate.JoinOnOrBuilderImpl;
 import com.blazebit.persistence.impl.builder.predicate.PredicateBuilderEndedListener;
 import com.blazebit.persistence.impl.builder.predicate.PredicateBuilderEndedListenerImpl;
+import com.blazebit.persistence.impl.builder.predicate.RestrictionBuilderImpl;
 import com.blazebit.persistence.parser.expression.Expression;
 import com.blazebit.persistence.parser.expression.ExpressionFactory;
 import com.blazebit.persistence.parser.predicate.CompoundPredicate;
@@ -57,6 +58,23 @@ public class JoinOnBuilderImpl<T> extends PredicateManager<JoinOnBuilderImpl<T>>
     public RestrictionBuilder<JoinOnBuilder<T>> on(String expression) {
         Expression leftExpression = expressionFactory.createSimpleExpression(expression, false);
         return restrict((JoinOnBuilder<T>) this, leftExpression);
+    }
+
+    /**
+     * Like {@link #on(String)}, but also ends the ON clause when the restriction is ended.
+     *
+     * @param expression The left expression for a restriction
+     * @return The restriction builder which returns the builder that {@link #end()} returns
+     */
+    RestrictionBuilder<T> onAndEnd(String expression) {
+        Expression leftExpression = expressionFactory.createSimpleExpression(expression, false);
+        return rootPredicate.startBuilder(new RestrictionBuilderImpl<T>(result, new PredicateBuilderEndedListener() {
+            @Override
+            public void onBuilderEnded(PredicateBuilder builder) {
+                rootPredicate.onBuilderEnded(builder);
+                end();
+            }
+        }, leftExpression, subqueryInitFactory, expressionFactory, parameterManager, getClauseType()));
     }
 
     @Override

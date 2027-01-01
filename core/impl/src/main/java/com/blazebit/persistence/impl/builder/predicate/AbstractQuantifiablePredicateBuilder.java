@@ -253,11 +253,6 @@ public abstract class AbstractQuantifiablePredicateBuilder<T> extends SubqueryAn
         return getSubqueryInitiator().from(clazz, alias);
     }
 
-    public SubqueryBuilder<T> from(Class<?> clazz, String alias, boolean endResultAsJoinOnBuilder) {
-        chainSubbuilder(createPredicate(leftExpression, null, PredicateQuantifier.ONE));
-        return getSubqueryInitiator().from(clazz, alias, endResultAsJoinOnBuilder);
-    }
-
     @Override
     public SubqueryBuilder<T> from(EntityType<?> entityType) {
         chainSubbuilder(createPredicate(leftExpression, null, PredicateQuantifier.ONE));
@@ -270,11 +265,6 @@ public abstract class AbstractQuantifiablePredicateBuilder<T> extends SubqueryAn
         return getSubqueryInitiator().from(entityType, alias);
     }
 
-    public SubqueryBuilder<T> from(EntityType<?> entityType, String alias, boolean endResultAsJoinOnBuilder) {
-        chainSubbuilder(createPredicate(leftExpression, null, PredicateQuantifier.ONE));
-        return getSubqueryInitiator().from(entityType, alias, endResultAsJoinOnBuilder);
-    }
-
     @Override
     public SubqueryBuilder<T> from(String correlationPath) {
         chainSubbuilder(createPredicate(leftExpression, null, PredicateQuantifier.ONE));
@@ -285,11 +275,6 @@ public abstract class AbstractQuantifiablePredicateBuilder<T> extends SubqueryAn
     public SubqueryBuilder<T> from(String correlationPath, String alias) {
         chainSubbuilder(createPredicate(leftExpression, null, PredicateQuantifier.ONE));
         return getSubqueryInitiator().from(correlationPath, alias);
-    }
-
-    public SubqueryBuilder<T> from(String correlationPath, String alias, boolean endResultAsJoinOnBuilder) {
-        chainSubbuilder(createPredicate(leftExpression, null, PredicateQuantifier.ONE));
-        return getSubqueryInitiator().from(correlationPath, alias, endResultAsJoinOnBuilder);
     }
 
     @Override

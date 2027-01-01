@@ -13,7 +13,6 @@ import com.blazebit.persistence.FullSelectCTECriteriaBuilder;
 import com.blazebit.persistence.JoinOnBuilder;
 import com.blazebit.persistence.ParameterHolder;
 import com.blazebit.persistence.SubqueryBuilder;
-import com.blazebit.persistence.impl.builder.predicate.AbstractQuantifiablePredicateBuilder;
 import com.blazebit.persistence.spi.DbmsDialect;
 import com.blazebit.persistence.spi.LateralStyle;
 import com.blazebit.persistence.view.CorrelationBuilder;
@@ -44,6 +43,7 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
     private final boolean correlateJoinBase;
     private String correlationRoot;
     private Object correlationBuilder;
+    private SubqueryBuilder<? extends JoinOnBuilder<?>> joinOnSubqueryBuilder;
 
     public SubqueryCorrelationBuilder(ParameterHolder<?> parameterHolder, Map<String, Object> optionalParameters, FullQueryBuilder<?, ?> criteriaBuilder, String correlationAlias, String correlationExternalAlias, String correlationResult, Class<?> correlationBasisType, Class<?> correlationBasisEntity, String correlationJoinBase, String attributePath, int batchSize,
                                       Limiter limiter, boolean correlateJoinBase) {
@@ -78,7 +78,9 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
     }
 
     public String getCorrelationRoot() {
-        if (correlationBuilder instanceof SubqueryBuilder<?>) {
+        if (joinOnSubqueryBuilder != null) {
+            joinOnSubqueryBuilder.end().end();
+        } else if (correlationBuilder instanceof SubqueryBuilder<?>) {
             ((SubqueryBuilder<?>) correlationBuilder).end();
         } else if (correlationBuilder instanceof FullSelectCTECriteriaBuilder<?>) {
             ((FullSelectCTECriteriaBuilder<?>) correlationBuilder).end();
@@ -105,8 +107,9 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
             } else {
                 BaseFromQueryBuilder<?, ?> lateralBuilder;
                 if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                    lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(correlationJoinBase, entityClass, correlationExternalAlias).on(correlationExternalAlias).eq())
-                        .from(entityClass, correlationAlias, true).select(correlationAlias);
+                    joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(correlationJoinBase, entityClass, correlationExternalAlias).on(correlationExternalAlias).eq()
+                        .from(entityClass, correlationAlias).select(correlationAlias);
+                    lateralBuilder = joinOnSubqueryBuilder;
                 } else {
                     checkLimitSupport();
                     lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(correlationJoinBase, entityClass, correlationExternalAlias, correlationAlias);
@@ -127,8 +130,9 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
                 if (correlateJoinBase) {
                     BaseFromQueryBuilder<?, ?> lateralBuilder;
                     if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                        lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(correlationJoinBase, entityClass, correlationExternalAlias).on(correlationExternalAlias).eq())
-                            .from(entityClass, correlationAlias, true).select(correlationAlias);
+                        joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(correlationJoinBase, entityClass, correlationExternalAlias).on(correlationExternalAlias).eq()
+                            .from(entityClass, correlationAlias).select(correlationAlias);
+                        lateralBuilder = joinOnSubqueryBuilder;
                     } else {
                         lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(correlationJoinBase, entityClass, correlationExternalAlias, correlationAlias);
                     }
@@ -173,8 +177,9 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
             } else {
                 BaseFromQueryBuilder<?, ?> lateralBuilder;
                 if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                    lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(correlationJoinBase, entityType, correlationExternalAlias).on(correlationExternalAlias).eq())
-                        .from(entityType, correlationAlias, true).select(correlationAlias);
+                    joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(correlationJoinBase, entityType, correlationExternalAlias).on(correlationExternalAlias).eq()
+                        .from(entityType, correlationAlias).select(correlationAlias);
+                    lateralBuilder = joinOnSubqueryBuilder;
                 } else {
                     checkLimitSupport();
                     lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(correlationJoinBase, entityType, correlationExternalAlias, correlationAlias);
@@ -196,16 +201,18 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
                 BaseFromQueryBuilder<?, ?> lateralBuilder;
                 if (correlateJoinBase) {
                     if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                        lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(correlationJoinBase, entityType, correlationExternalAlias).on(correlationExternalAlias).eq())
-                            .from(entityType, correlationAlias, true).select(correlationAlias);
+                        joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(correlationJoinBase, entityType, correlationExternalAlias).on(correlationExternalAlias).eq()
+                            .from(entityType, correlationAlias).select(correlationAlias);
+                        lateralBuilder = joinOnSubqueryBuilder;
                     } else {
                         checkLimitSupport();
                         lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(correlationJoinBase, entityType, correlationExternalAlias, correlationAlias);
                     }
                 } else {
                     if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                        lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(entityType, correlationExternalAlias).on(correlationExternalAlias).eq())
-                            .from(entityType, correlationAlias, true).select(correlationAlias);
+                        joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(entityType, correlationExternalAlias).on(correlationExternalAlias).eq()
+                            .from(entityType, correlationAlias).select(correlationAlias);
+                        lateralBuilder = joinOnSubqueryBuilder;
                     } else {
                         checkLimitSupport();
                         lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(entityType, correlationExternalAlias, correlationAlias);
@@ -240,8 +247,9 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
             } else {
                 BaseFromQueryBuilder<?, ?> lateralBuilder;
                 if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                    lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(correlationPath, correlationExternalAlias).on(correlationExternalAlias).eq())
-                        .from(correlationPath, correlationAlias, true).select(correlationAlias);
+                    joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(correlationPath, correlationExternalAlias).on(correlationExternalAlias).eq()
+                        .from(correlationPath, correlationAlias).select(correlationAlias);
+                    lateralBuilder = joinOnSubqueryBuilder;
                 } else {
                     checkLimitSupport();
                     lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(correlationPath, correlationExternalAlias, correlationAlias);
@@ -256,8 +264,9 @@ public class SubqueryCorrelationBuilder implements CorrelationBuilder {
             } else {
                 BaseFromQueryBuilder<?, ?> lateralBuilder;
                 if (limiter.getLimitValue() != null && limiter.getLimitValue() == 1 && getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE) {
-                    lateralBuilder = ((AbstractQuantifiablePredicateBuilder<?>) criteriaBuilder.innerJoinOn(correlationPath, correlationExternalAlias).on(correlationExternalAlias).eq())
-                        .from(correlationPath, correlationAlias, true).select(correlationAlias);
+                    joinOnSubqueryBuilder = criteriaBuilder.innerJoinOn(correlationPath, correlationExternalAlias).on(correlationExternalAlias).eq()
+                        .from(correlationPath, correlationAlias).select(correlationAlias);
+                    lateralBuilder = joinOnSubqueryBuilder;
                 } else {
                     checkLimitSupport();
                     lateralBuilder = criteriaBuilder.innerJoinLateralEntitySubquery(correlationPath, correlationExternalAlias, correlationAlias);

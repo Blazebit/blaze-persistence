@@ -29,16 +29,14 @@ import com.blazebit.persistence.spi.SetOperationType;
 public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, EndSetResult, X extends BaseFinalSetOperationBuilder<EndSetResult, X>> extends BaseFinalSetOperationBuilderImpl<Tuple, EndSetResult, X> implements BaseOngoingFinalSetOperationBuilder<EndSetResult, X>, SubqueryInternalBuilder<T> {
 
     protected final T result;
-    protected final boolean endResultAsJoinOnBuilder;
     protected final SubqueryBuilderListener<T> listener;
     protected final SubqueryBuilderImpl<?> initiator;
 
     protected final SubqueryBuilderListenerImpl<T> subListener;
     
-    public BaseFinalSetOperationSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, T result, boolean endResultAsJoinOnBuilder, SetOperationType operator, boolean nested, SubqueryBuilderListener<T> listener, SubqueryBuilderImpl<?> initiator, EndSetResult endSetResult) {
+    public BaseFinalSetOperationSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, T result, SetOperationType operator, boolean nested, SubqueryBuilderListener<T> listener, SubqueryBuilderImpl<?> initiator, EndSetResult endSetResult) {
         super(mainQuery, queryContext, false, Tuple.class, operator, nested, endSetResult);
         this.result = result;
-        this.endResultAsJoinOnBuilder = endResultAsJoinOnBuilder;
         this.listener = listener;
         this.initiator = initiator;
         this.subListener = new SubqueryBuilderListenerImpl<T>();
@@ -47,7 +45,6 @@ public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, EndSetResult, 
     public BaseFinalSetOperationSubqueryBuilderImpl(BaseFinalSetOperationBuilderImpl<Tuple, EndSetResult, X> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.result = null;
-        this.endResultAsJoinOnBuilder = false;
         this.listener = null;
         this.initiator = null;
         this.subListener = null;
@@ -68,10 +65,6 @@ public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, EndSetResult, 
     @Override
     public T getResult() {
         return result;
-    }
-
-    public boolean isEndResultAsJoinOnBuilder() {
-        return endResultAsJoinOnBuilder;
     }
 
     @Override

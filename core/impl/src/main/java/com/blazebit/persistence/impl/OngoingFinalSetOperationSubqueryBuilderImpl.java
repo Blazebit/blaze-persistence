@@ -21,8 +21,8 @@ import java.util.Map;
  */
 public class OngoingFinalSetOperationSubqueryBuilderImpl<T, EndSetResult> extends BaseFinalSetOperationSubqueryBuilderImpl<T, EndSetResult, OngoingFinalSetOperationSubqueryBuilder<EndSetResult>> implements OngoingFinalSetOperationSubqueryBuilder<EndSetResult> {
 
-    public OngoingFinalSetOperationSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, T result, boolean endResultAsJoinOnBuilder, SetOperationType operator, boolean nested, SubqueryBuilderListener<T> listener, SubqueryBuilderImpl<?> initiator) {
-        super(mainQuery, queryContext, result, endResultAsJoinOnBuilder, operator, nested, listener, initiator, null);
+    public OngoingFinalSetOperationSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, T result, SetOperationType operator, boolean nested, SubqueryBuilderListener<T> listener, SubqueryBuilderImpl<?> initiator) {
+        super(mainQuery, queryContext, result, operator, nested, listener, initiator, null);
     }
 
     public OngoingFinalSetOperationSubqueryBuilderImpl(BaseFinalSetOperationBuilderImpl<Tuple, EndSetResult, OngoingFinalSetOperationSubqueryBuilder<EndSetResult>> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {

@@ -2163,8 +2163,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
     @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<BuilderType, ? extends Z>> Z joinLateralEntitySubquery(String base, Class<?> entityClass, String alias, String subqueryAlias, JoinType type) {
         if (mainQuery.dbmsDialect.getLateralStyle() == LateralStyle.NONE) {
-            SubqueryInitiatorImpl<?> initiator = (SubqueryInitiatorImpl<?>) joinOn(base, entityClass, alias, type).on(alias).in();
-            return (Z) initiator.from(entityClass, subqueryAlias, true).select(subqueryAlias);
+            return (Z) onAndEnd(joinOn(base, entityClass, alias, type), alias).in().from(entityClass, subqueryAlias).select(subqueryAlias);
         } else {
             return (Z) bindEntityAttributes(alias, subqueryAlias, joinLateralSubquery(base, entityClass, alias, type), true, true);
         }
@@ -2178,8 +2177,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
     @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<BuilderType, ? extends Z>> Z joinLateralEntitySubquery(String base, EntityType<?> entityClass, String alias, String subqueryAlias, JoinType type) {
         if (mainQuery.dbmsDialect.getLateralStyle() == LateralStyle.NONE) {
-            SubqueryInitiatorImpl<?> initiator = (SubqueryInitiatorImpl<?>) joinOn(base, entityClass, alias, type).on(alias).in();
-            return (Z) initiator.from(entityClass, subqueryAlias, true).select(subqueryAlias);
+            return (Z) onAndEnd(joinOn(base, entityClass, alias, type), alias).in().from(entityClass, subqueryAlias).select(subqueryAlias);
         } else {
             return (Z) bindEntityAttributes(alias, subqueryAlias, joinLateralSubquery(base, entityClass, alias, type), true, true);
         }
@@ -2188,11 +2186,15 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
     @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<BuilderType, ? extends Z>> Z joinLateralEntitySubquery(String correlationPath, String alias, String subqueryAlias, JoinType type) {
         if (mainQuery.dbmsDialect.getLateralStyle() == LateralStyle.NONE) {
-            SubqueryInitiatorImpl<?> initiator = (SubqueryInitiatorImpl<?>) joinOnForLateralEmulation(correlationPath, alias, type).on(alias).in();
-            return (Z) initiator.from(correlationPath, subqueryAlias, true).select(subqueryAlias);
+            return (Z) onAndEnd(joinOnForLateralEmulation(correlationPath, alias, type), alias).in().from(correlationPath, subqueryAlias).select(subqueryAlias);
         } else {
             return (Z) bindEntityAttributes(alias, subqueryAlias, joinLateralSubquery(correlationPath, alias, subqueryAlias, type), true, false);
         }
+    }
+
+    private RestrictionBuilder<BuilderType> onAndEnd(JoinOnBuilder<BuilderType> joinOnBuilder, String expression) {
+        // The join methods of this builder always start a JoinOnBuilderImpl
+        return ((JoinOnBuilderImpl<BuilderType>) joinOnBuilder).onAndEnd(expression);
     }
 
     private JoinOnBuilder<BuilderType> joinOnForLateralEmulation(String correlationPath, String alias, JoinType type) {

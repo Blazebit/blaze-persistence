@@ -29,14 +29,12 @@ import java.util.Set;
 public abstract class BaseSubqueryBuilderImpl<T, X, Y extends BaseOngoingSetOperationBuilder<?, ?, ?>, Z extends BaseOngoingSetOperationBuilder<?, ?, ?>, FinalSetReturn extends BaseFinalSetOperationSubqueryBuilderImpl<T, ?, ?>> extends AbstractCommonQueryBuilder<Tuple, X, Y, Z, FinalSetReturn> implements SubqueryInternalBuilder<T> {
 
     protected final T result;
-    protected final boolean endResultAsJoinOnBuilder;
     protected final SubqueryBuilderListener<T> listener;
     protected final SubqueryBuilderListenerImpl<T> subListener;
 
-    public BaseSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, AliasManager aliasManager, JoinManager parentJoinManager, ExpressionFactory expressionFactory, T result, boolean endResultAsJoinOnBuilder, SubqueryBuilderListener<T> listener, FinalSetReturn finalSetOperationBuilder) {
+    public BaseSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, AliasManager aliasManager, JoinManager parentJoinManager, ExpressionFactory expressionFactory, T result, SubqueryBuilderListener<T> listener, FinalSetReturn finalSetOperationBuilder) {
         super(mainQuery, queryContext, false, DbmsStatementType.SELECT, Tuple.class, null, aliasManager, parentJoinManager, expressionFactory, finalSetOperationBuilder, true);
         this.result = result;
-        this.endResultAsJoinOnBuilder = endResultAsJoinOnBuilder;
         this.listener = listener;
         this.subListener = new SubqueryBuilderListenerImpl<T>();
     }
@@ -44,7 +42,6 @@ public abstract class BaseSubqueryBuilderImpl<T, X, Y extends BaseOngoingSetOper
     public BaseSubqueryBuilderImpl(BaseSubqueryBuilderImpl<T, X, Y, Z, FinalSetReturn> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.result = null;
-        this.endResultAsJoinOnBuilder = false;
         this.listener = null;
         this.subListener = null;
     }
@@ -83,32 +80,25 @@ public abstract class BaseSubqueryBuilderImpl<T, X, Y extends BaseOngoingSetOper
         return result;
     }
 
-    public boolean isEndResultAsJoinOnBuilder() {
-        return endResultAsJoinOnBuilder;
-    }
-
     protected FinalSetOperationSubqueryBuilderImpl<T> createFinal(SetOperationType operator, boolean nested, SubqueryBuilderImpl<?> initiator) {
         // TODO: this should never be null, handle it!
         T newResult;
-        boolean newEndResultAsJoinOnBuilder;
         SubqueryBuilderListener<T> newListener;
 
         if (finalSetOperationBuilder == null) {
             newResult = result;
-            newEndResultAsJoinOnBuilder = endResultAsJoinOnBuilder;
             newListener = listener;
         } else {
             newResult = finalSetOperationBuilder.getResult();
             newListener = finalSetOperationBuilder.getSubListener();
-            newEndResultAsJoinOnBuilder = finalSetOperationBuilder.isEndResultAsJoinOnBuilder();
         }
         
-        return new FinalSetOperationSubqueryBuilderImpl<T>(mainQuery, queryContext, newResult, newEndResultAsJoinOnBuilder, operator, nested, newListener, initiator);
+        return new FinalSetOperationSubqueryBuilderImpl<T>(mainQuery, queryContext, newResult, operator, nested, newListener, initiator);
     }
 
     protected <W> OngoingFinalSetOperationSubqueryBuilderImpl<T, W> createOngoingFinal(SetOperationType operator, boolean nested) {
         // An ongoing final builder is always created within an existing final builder
-        return new OngoingFinalSetOperationSubqueryBuilderImpl<T, W>(mainQuery, queryContext, finalSetOperationBuilder.getResult(), finalSetOperationBuilder.isEndResultAsJoinOnBuilder(), operator, nested, finalSetOperationBuilder.getSubListener(), finalSetOperationBuilder.getInitiator());
+        return new OngoingFinalSetOperationSubqueryBuilderImpl<T, W>(mainQuery, queryContext, finalSetOperationBuilder.getResult(), operator, nested, finalSetOperationBuilder.getSubListener(), finalSetOperationBuilder.getInitiator());
     }
 
     protected LeafOngoingSetOperationSubqueryBuilderImpl<T> createLeaf(FinalSetOperationSubqueryBuilderImpl<T> finalSetOperationBuilder) {

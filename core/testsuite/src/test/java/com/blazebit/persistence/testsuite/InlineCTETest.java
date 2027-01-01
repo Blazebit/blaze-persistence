@@ -6,6 +6,9 @@
 package com.blazebit.persistence.testsuite;
 
 import com.blazebit.persistence.CriteriaBuilder;
+import com.blazebit.persistence.SubqueryBuilder;
+import com.blazebit.persistence.spi.DbmsDialect;
+import com.blazebit.persistence.spi.LateralStyle;
 import com.blazebit.persistence.testsuite.base.jpa.category.NoDatanucleus;
 import com.blazebit.persistence.testsuite.base.jpa.category.NoEclipselink;
 import com.blazebit.persistence.testsuite.base.jpa.category.NoH2;
@@ -35,6 +38,7 @@ import com.blazebit.persistence.testsuite.entity.Version;
 import com.blazebit.persistence.testsuite.entity.Workflow;
 import com.blazebit.persistence.testsuite.tx.TxVoidWork;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
@@ -44,6 +48,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
 /**
  *
@@ -753,5 +758,57 @@ public class InlineCTETest extends AbstractCoreTest {
         assertEquals(expected, cb.getQueryString());
         List<RecursiveEntity> resultList = cb.getResultList();
         assertEquals(1, resultList.size());
+    }
+
+    // NOTE: Only DBMS without support for lateral joins emulate them through a subquery in the ON clause
+    // NOTE: Entity joins are only supported on Hibernate 5.1+
+    @Test
+    @Category({ NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class, NoHibernate42.class, NoHibernate43.class, NoHibernate50.class })
+    public void testJoinLateralEntityEmulationReturnsQueryBuilder() {
+        assumeLateralEmulation();
+        CriteriaBuilder<RecursiveEntity> cb = cbf.create(em, RecursiveEntity.class)
+                .from(RecursiveEntity.class, "x");
+        SubqueryBuilder<CriteriaBuilder<RecursiveEntity>> pathSubquery = cb.<SubqueryBuilder<CriteriaBuilder<RecursiveEntity>>>leftJoinLateralEntitySubquery("x.children", "t1", "r1");
+        assertSame(cb, pathSubquery.where("r1.name").eqExpression("x.name").end());
+        SubqueryBuilder<CriteriaBuilder<RecursiveEntity>> classSubquery = cb.<SubqueryBuilder<CriteriaBuilder<RecursiveEntity>>>leftJoinLateralEntitySubquery("x", RecursiveEntity.class, "t2", "r2");
+        assertSame(cb, classSubquery.where("r2.name").eqExpression("x.name").end());
+        SubqueryBuilder<CriteriaBuilder<RecursiveEntity>> typeSubquery = cb.<SubqueryBuilder<CriteriaBuilder<RecursiveEntity>>>leftJoinLateralEntitySubquery("x", em.getMetamodel().entity(RecursiveEntity.class), "t3", "r3");
+        assertSame(cb, typeSubquery.where("r3.name").eqExpression("x.name").end());
+
+        String expected = "SELECT x FROM RecursiveEntity x"
+                + " LEFT JOIN RecursiveEntity t1" + onClause("t1 IN (SELECT r1 FROM " + correlationPath("x.children", RecursiveEntity.class, "r1", "parent.id = x.id AND ", " WHERE ") + "r1.name = x.name)")
+                + " LEFT JOIN RecursiveEntity t2" + onClause("t2 IN (SELECT r2 FROM RecursiveEntity r2 WHERE r2.name = x.name)")
+                + " LEFT JOIN RecursiveEntity t3" + onClause("t3 IN (SELECT r3 FROM RecursiveEntity r3 WHERE r3.name = x.name)");
+        assertEquals(expected, cb.getQueryString());
+        cb.getResultList();
+    }
+
+    // NOTE: Only DBMS without support for lateral joins emulate them through a subquery in the ON clause
+    // NOTE: Entity joins are only supported on Hibernate 5.1+
+    // NOTE: Hibernate 6+ fails to parse a set operation in a subquery of an ON clause
+    @Test
+    @Category({ NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class, NoHibernate42.class, NoHibernate43.class, NoHibernate50.class, NoHibernate60.class })
+    public void testJoinLateralEntityEmulationWithSetOperationReturnsQueryBuilder() {
+        assumeLateralEmulation();
+        CriteriaBuilder<RecursiveEntity> cb = cbf.create(em, RecursiveEntity.class)
+                .from(RecursiveEntity.class, "x");
+        SubqueryBuilder<CriteriaBuilder<RecursiveEntity>> subquery = cb.<SubqueryBuilder<CriteriaBuilder<RecursiveEntity>>>leftJoinLateralEntitySubquery("x", RecursiveEntity.class, "t", "r");
+        CriteriaBuilder<RecursiveEntity> result = subquery.where("r.name").eqExpression("x.name")
+                .unionAll()
+                    .from(RecursiveEntity.class, "r2")
+                    .select("r2")
+                    .where("r2.name").eq("root1")
+                .endSet()
+                .end();
+
+        assertSame(cb, result);
+        String expected = "SELECT x FROM RecursiveEntity x"
+                + " LEFT JOIN RecursiveEntity t" + onClause("t IN (SELECT r FROM RecursiveEntity r WHERE r.name = x.name\nUNION ALL\nSELECT r2 FROM RecursiveEntity r2 WHERE r2.name = :param_0)");
+        assertEquals(expected, cb.getQueryString());
+        cb.getResultList();
+    }
+
+    private void assumeLateralEmulation() {
+        Assume.assumeTrue(cbf.getService(DbmsDialect.class).getLateralStyle() == LateralStyle.NONE);
     }
 }
