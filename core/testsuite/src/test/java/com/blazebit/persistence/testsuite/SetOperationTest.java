@@ -14,6 +14,7 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.Tuple;
 
+import com.blazebit.persistence.BaseFinalSetOperationBuilder;
 import com.blazebit.persistence.CriteriaBuilder;
 import com.blazebit.persistence.FinalSetOperationCTECriteriaBuilder;
 import com.blazebit.persistence.FinalSetOperationCriteriaBuilder;
@@ -1116,6 +1117,24 @@ public class SetOperationTest extends AbstractCoreTest {
         assertEquals(expected, cb.getQueryString());
         List<Document> resultList = cb.getResultList();
         assertEquals(3, resultList.size());
+    }
+
+    @Test
+    @Category({ NoMySQL.class, NoFirebird.class, NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
+    public void testFinalSetOperationBuilderResultType() {
+        BaseFinalSetOperationBuilder<Void, FinalSetOperationCriteriaBuilder<String>> result = cbf.create(em, String.class)
+                .from(Document.class, "d1").select("d1.name", "docName")
+            .startExcept()
+                    .from(Document.class, "d2").select("d2.name", "docName")
+                .union()
+                    .from(Document.class, "d3").select("d3.name", "docName")
+            .endSetWith().orderByDesc("docName").setMaxResults(1).endSet()
+            .except()
+                .from(Document.class, "d4").select("d4.name", "docName").where("d4.name").eq("D1")
+            .endSet();
+        FinalSetOperationCriteriaBuilder<String> cb = result.orderByDesc("docName").setMaxResults(1);
+
+        assertEquals(Arrays.asList("D2"), cb.getResultList());
     }
 
     @Test
