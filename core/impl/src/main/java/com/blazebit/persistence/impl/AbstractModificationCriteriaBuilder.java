@@ -329,7 +329,6 @@ public abstract class AbstractModificationCriteriaBuilder<T, X extends BaseModif
         return getWithReturningQuery(attribute, type).getSingleResult();
     }
 
-    @SuppressWarnings("unchecked")
     public <Z> TypedQuery<ReturningResult<Z>> getWithReturningQuery(String attribute, Class<Z> type) {
         if (attribute == null) {
             throw new NullPointerException("attribute");
@@ -361,7 +360,6 @@ public abstract class AbstractModificationCriteriaBuilder<T, X extends BaseModif
         return getWithReturningQuery(objectBuilder).getSingleResult();
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public <Z> TypedQuery<ReturningResult<Z>> getWithReturningQuery(ReturningObjectBuilder<Z> objectBuilder) {
         returningAttributes.clear();
         objectBuilder.applyReturning(this);

@@ -818,7 +818,6 @@ public abstract class AbstractFullQueryBuilder<T, X extends FullQueryBuilder<T, 
         if (entityIdentifierExpressions == null) {
             JoinNode rootNode = joinManager.getRootNodeOrFail("Paginated criteria builders do not support multiple from clause elements!");
             Set<SingularAttribute<?, ?>> idAttributes = JpaMetamodelUtils.getIdAttributes(mainQuery.metamodel.entity(rootNode.getJavaType()));
-            @SuppressWarnings("unchecked")
             List<ResolvedExpression> identifierExpressions = new ArrayList<>(idAttributes.size());
             StringBuilder sb = new StringBuilder();
             addAttributes("", idAttributes, identifierExpressions, sb, rootNode);
@@ -905,7 +904,6 @@ public abstract class AbstractFullQueryBuilder<T, X extends FullQueryBuilder<T, 
             }
         }
 
-        @SuppressWarnings("unchecked")
         ResolvedExpression[] entries = resolvedExpressions.toArray(new ResolvedExpression[resolvedExpressions.size()]);
         if (!functionalDependencyAnalyzerVisitor.isResultUnique()) {
             throw new IllegalArgumentException("The identifier expressions [" + expressionString(entries) + "] do not form a unique tuple which is required for pagination!");

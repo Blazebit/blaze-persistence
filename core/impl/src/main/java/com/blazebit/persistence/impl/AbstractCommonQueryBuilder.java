@@ -521,7 +521,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return with(cteClass, criteriaBuilder, inline, null, false, (BuilderType) this);
     }
 
-    @SuppressWarnings("unchecked")
     public <X> FullSelectCTECriteriaBuilder<X> with(Class<?> cteClass, String name, boolean inline, JoinManager inlineOwner, boolean lateral, X result) {
         if (!inline && !mainQuery.dbmsDialect.supportsWithClause()) {
             throw new UnsupportedOperationException("The database does not support the with clause, so the CTE must be inlined!");
@@ -530,7 +529,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return mainQuery.cteManager.with(mainQuery.metamodel.entity(cteClass), name, result, inline, inlineOwner, lateral ? aliasManager : null, lateral ? joinManager : null);
     }
 
-    @SuppressWarnings("unchecked")
     public <X> FullSelectCTECriteriaBuilder<X> with(Class<?> cteClass, CriteriaBuilder<?> criteriaBuilder, boolean inline, JoinManager inlineOwner, boolean lateral, X result) {
         if (!inline && !mainQuery.dbmsDialect.supportsWithClause()) {
             throw new UnsupportedOperationException("The database does not support the with clause, so the CTE must be inlined!");
@@ -583,7 +581,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return with(cteClass, criteriaBuilder, inline, null, false, (BuilderType) this);
     }
 
-    @SuppressWarnings("unchecked")
     public <X> FullSelectCTECriteriaBuilder<X> with(EntityType<?> cteClass, String name, boolean inline, JoinManager inlineOwner, boolean lateral, X result) {
         if (!inline && !mainQuery.dbmsDialect.supportsWithClause()) {
             throw new UnsupportedOperationException("The database does not support the with clause, so the CTE must be inlined!");
@@ -592,7 +589,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return mainQuery.cteManager.with(cteClass, name, result, inline, inlineOwner, lateral ? aliasManager : null, lateral ? joinManager : null);
     }
 
-    @SuppressWarnings("unchecked")
     public <X> FullSelectCTECriteriaBuilder<X> with(EntityType<?> cteClass, CriteriaBuilder<?> criteriaBuilder, boolean inline, JoinManager inlineOwner, boolean lateral, X result) {
         if (!inline && !mainQuery.dbmsDialect.supportsWithClause()) {
             throw new UnsupportedOperationException("The database does not support the with clause, so the CTE must be inlined!");
@@ -1908,7 +1904,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return joinManager.joinOn((BuilderType) this, path, alias, type, true);
     }
 
-    @SuppressWarnings("unchecked")
     public JoinOnBuilder<BuilderType> joinOn(Class<?> clazz, String alias, JoinType type) {
         return joinOn(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }
@@ -1923,7 +1918,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return joinManager.joinOn((BuilderType) this, base, entityClass, alias, type, false);
     }
 
-    @SuppressWarnings("unchecked")
     public JoinOnBuilder<BuilderType> joinOn(EntityType<?> entityType, String alias, JoinType type) {
         return joinOn(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), entityType, alias, type);
     }
@@ -1938,7 +1932,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return joinManager.joinOn((BuilderType) this, base, entityType, alias, type, false);
     }
 
-    @SuppressWarnings("unchecked")
     public FullSelectCTECriteriaBuilder<JoinOnBuilder<BuilderType>> joinOnSubquery(Class<?> clazz, String alias, JoinType type) {
         return joinOnSubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }
@@ -1973,7 +1966,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return (Z) (Object) bindEntityAttributes(alias, subqueryAlias, joinOnSubquery(base, entityClass, alias, type), false, true);
     }
 
-    @SuppressWarnings("unchecked")
     public FullSelectCTECriteriaBuilder<JoinOnBuilder<BuilderType>> joinLateralOnSubquery(Class<?> clazz, String alias, JoinType type) {
         return joinLateralOnSubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }
@@ -1994,7 +1986,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return with(entityClass, alias, true, joinManager, true, joinManager.joinOn((BuilderType) this, base, entityClass, alias, type, true));
     }
 
-    @SuppressWarnings("unchecked")
     public FullSelectCTECriteriaBuilder<JoinOnBuilder<BuilderType>> joinOnSubquery(EntityType<?> clazz, String alias, JoinType type) {
         return joinOnSubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }
@@ -2029,7 +2020,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return (Z) (Object) bindEntityAttributes(alias, subqueryAlias, joinOnSubquery(base, entityClass, alias, type), false, true);
     }
 
-    @SuppressWarnings("unchecked")
     public FullSelectCTECriteriaBuilder<JoinOnBuilder<BuilderType>> joinLateralOnSubquery(EntityType<?> clazz, String alias, JoinType type) {
         return joinLateralOnSubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }
@@ -2086,7 +2076,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         }
     }
 
-    @SuppressWarnings("unchecked")
     public FullSelectCTECriteriaBuilder<BuilderType> joinLateralSubquery(Class<?> clazz, String alias, JoinType type) {
         return joinLateralSubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }
@@ -2121,7 +2110,6 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         }
     }
 
-    @SuppressWarnings("unchecked")
     public FullSelectCTECriteriaBuilder<BuilderType> joinLateralSubquery(EntityType<?> clazz, String alias, JoinType type) {
         return joinLateralSubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, type);
     }

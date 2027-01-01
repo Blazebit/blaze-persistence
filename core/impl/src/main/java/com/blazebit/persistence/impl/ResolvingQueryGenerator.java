@@ -889,7 +889,6 @@ public class ResolvingQueryGenerator extends SimpleQueryGenerator {
             Expression right = predicate.getRight().get(0);
             if (right instanceof ParameterExpression) {
                 ParameterExpression parameterExpression = (ParameterExpression) right;
-                @SuppressWarnings("unchecked")
                 Type<?> associationType = getAssociationType(predicate.getLeft(), right);
                 // If the association type is a entity type, we transform it
                 if (associationType instanceof EntityType<?>) {

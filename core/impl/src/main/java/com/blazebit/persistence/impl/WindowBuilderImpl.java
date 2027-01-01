@@ -301,22 +301,18 @@ public class WindowBuilderImpl<T> extends PredicateManager<WindowBuilderImpl<T>>
         return rootPredicate.startBuilder(new WhereOrBuilderImpl<WindowBuilderImpl<T>>(this, rootPredicate, subqueryInitFactory, expressionFactory, parameterManager));
     }
 
-    @SuppressWarnings("unchecked")
     public SubqueryInitiator<WindowBuilderImpl<T>> whereExists() {
         return restrictExists(this);
     }
 
-    @SuppressWarnings("unchecked")
     public SubqueryInitiator<WindowBuilderImpl<T>> whereNotExists() {
         return restrictNotExists(this);
     }
 
-    @SuppressWarnings("unchecked")
     public SubqueryBuilder<WindowBuilderImpl<T>> whereExists(FullQueryBuilder<?, ?> criteriaBuilder) {
         return restrictExists(this, criteriaBuilder);
     }
 
-    @SuppressWarnings("unchecked")
     public SubqueryBuilder<WindowBuilderImpl<T>> whereNotExists(FullQueryBuilder<?, ?> criteriaBuilder) {
         return restrictNotExists(this, criteriaBuilder);
     }
@@ -341,27 +337,23 @@ public class WindowBuilderImpl<T> extends PredicateManager<WindowBuilderImpl<T>>
         return restrict(this, subqueryAlias, expression, criteriaBuilder);
     }
 
-    @SuppressWarnings("unchecked")
     public WindowBuilderImpl<T> whereExpression(String expression) {
         Predicate predicate = expressionFactory.createBooleanExpression(expression, false);
         restrictExpression(predicate);
         return this;
     }
 
-    @SuppressWarnings("unchecked")
     public MultipleSubqueryInitiator<WindowBuilderImpl<T>> whereExpressionSubqueries(String expression) {
         Predicate predicate = expressionFactory.createBooleanExpression(expression, true);
         return restrictExpressionSubqueries(this, predicate);
     }
 
-    @SuppressWarnings("unchecked")
     public WindowBuilderImpl<T> setWhereExpression(String expression) {
         Predicate predicate = expressionFactory.createBooleanExpression(expression, false);
         restrictSetExpression(predicate);
         return this;
     }
 
-    @SuppressWarnings("unchecked")
     public MultipleSubqueryInitiator<WindowBuilderImpl<T>> setWhereExpressionSubqueries(String expression) {
         Predicate predicate = expressionFactory.createBooleanExpression(expression, true);
         return restrictSetExpressionSubqueries(this, predicate, null);

@@ -24,7 +24,6 @@ public class CountExtractionObjectBuilder<T> implements ObjectBuilder<T> {
         this.delegate = delegate;
     }
 
-    @SuppressWarnings("unchecked")
     @Override
     public T build(Object[] tuple) {
         count = (long) tuple[tuple.length - 1];

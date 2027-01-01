@@ -106,7 +106,6 @@ public abstract class BaseUpdateCriteriaBuilderImpl<T, X extends BaseUpdateCrite
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public X setNull(String attributeName) {
         return setExpression(attributeName, "NULL");
     }

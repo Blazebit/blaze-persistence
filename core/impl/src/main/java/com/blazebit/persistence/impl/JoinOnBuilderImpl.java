@@ -113,7 +113,6 @@ public class JoinOnBuilderImpl<T> extends PredicateManager<JoinOnBuilderImpl<T>>
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     public SubqueryInitiator<RestrictionBuilder<JoinOnBuilder<T>>> onSubquery(String subqueryAlias, String expression) {
         return restrict((JoinOnBuilder<T>) this, subqueryAlias, expression);
     }

@@ -417,7 +417,6 @@ public abstract class BaseFinalSetOperationBuilderImpl<T, EndSetResult, X extend
         );
         
         // Unfortunately we need this little adapter here
-        @SuppressWarnings("rawtypes")
         TypedQuery<T> query = new CustomSQLTypedQuery<T>(
                 querySpecification,
                 baseQuery,
