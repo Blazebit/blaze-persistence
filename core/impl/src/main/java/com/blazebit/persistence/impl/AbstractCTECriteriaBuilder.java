@@ -32,23 +32,24 @@ import java.util.Set;
  * @param <Y> The criteria builder returned after the cte builder
  * @param <X> The concrete builder type
  * @param <Z> The builder type that should be returned on set operations
+ * @param <FinalSetReturn> The implementation type of the final set operation builder that owns this builder
  * @author Christian Beikov
  * @since 1.1.0
  */
-public abstract class AbstractCTECriteriaBuilder<Y, X extends BaseCTECriteriaBuilder<X>, Z, W> extends AbstractCommonQueryBuilder<Object, X, Z, W, BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?>> implements BaseCTECriteriaBuilder<X>, SelectBuilder<X>, CTEInfoBuilder {
+public abstract class AbstractCTECriteriaBuilder<Y, X extends BaseCTECriteriaBuilder<X>, Z, W, FinalSetReturn extends BaseFinalSetOperationCTECriteriaBuilderImpl<Y, ?, ?>> extends AbstractCommonQueryBuilder<Object, X, Z, W, FinalSetReturn> implements BaseCTECriteriaBuilder<X>, SelectBuilder<X>, CTEInfoBuilder {
     
     protected final Y result;
     protected final CTEBuilderListener listener;
     protected final CTEManager.CTEKey cteKey;
     protected final boolean inline;
-    protected final EntityType<?> cteType;
+    protected final EntityType<Object> cteType;
     protected final Map<String, ExtendedAttribute<?, ?>> attributeEntries;
     protected final Map<String, Integer> bindingMap;
     protected final Map<String, String> columnBindingMap;
     protected final CTEBuilderListenerImpl subListener;
     private CTEInfo info;
 
-    public AbstractCTECriteriaBuilder(MainQuery mainQuery, QueryContext queryContext, CTEManager.CTEKey cteKey, boolean inline, Class<Object> clazz, Y result, CTEBuilderListener listener, BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> finalSetOperationBuilder, AliasManager parentAliasManager, JoinManager parentJoinManager) {
+    public AbstractCTECriteriaBuilder(MainQuery mainQuery, QueryContext queryContext, CTEManager.CTEKey cteKey, boolean inline, Class<Object> clazz, Y result, CTEBuilderListener listener, FinalSetReturn finalSetOperationBuilder, AliasManager parentAliasManager, JoinManager parentJoinManager) {
         super(mainQuery, queryContext, false, DbmsStatementType.SELECT, clazz, null, finalSetOperationBuilder, false, parentAliasManager, parentJoinManager);
         this.cteKey = cteKey;
         this.result = result;
@@ -62,7 +63,7 @@ public abstract class AbstractCTECriteriaBuilder<Y, X extends BaseCTECriteriaBui
         this.subListener = new CTEBuilderListenerImpl();
     }
 
-    public AbstractCTECriteriaBuilder(AbstractCTECriteriaBuilder<Y, X, Z, W> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
+    public AbstractCTECriteriaBuilder(AbstractCTECriteriaBuilder<Y, X, Z, W, FinalSetReturn> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.cteKey = new CTEManager.CTEKey(builder.cteKey.getName(), joinManagerMapping.get(builder.cteKey.getOwner()));
         this.result = null;
@@ -239,49 +240,39 @@ public abstract class AbstractCTECriteriaBuilder<Y, X extends BaseCTECriteriaBui
         return Arrays.asList(columns);
     }
     
-    protected BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> createFinalSetOperationBuilder(SetOperationType operator, boolean nested, boolean isSubquery) {
-        FullSelectCTECriteriaBuilderImpl<?> newInitiator = finalSetOperationBuilder == null ? null : finalSetOperationBuilder.getInitiator();
-        return createFinalSetOperationBuilder(operator, nested, isSubquery, newInitiator);
-    }
-    
-    @SuppressWarnings("unchecked")
-    protected BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> createFinalSetOperationBuilder(SetOperationType operator, boolean nested, boolean isSubquery, FullSelectCTECriteriaBuilderImpl<?> initiator) {
+    protected FinalSetOperationCTECriteriaBuilderImpl<Y> createFinal(SetOperationType operator, boolean nested, FullSelectCTECriteriaBuilderImpl<?> initiator) {
         CTEBuilderListener newListener = finalSetOperationBuilder == null ? listener : finalSetOperationBuilder.getSubListener();
-        Y newResult = finalSetOperationBuilder == null ? result : (Y) finalSetOperationBuilder.getResult();
-        
-        if (isSubquery) {
-            return new OngoingFinalSetOperationCTECriteriaBuilderImpl<Object>(mainQuery, queryContext, (Class<Object>) cteType.getJavaType(), newResult, operator, nested, newListener, initiator);
-        } else {
-            return new FinalSetOperationCTECriteriaBuilderImpl<Object>(mainQuery, queryContext, (Class<Object>) cteType.getJavaType(), newResult, operator, nested, newListener, initiator);
-        }
+        Y newResult = finalSetOperationBuilder == null ? result : finalSetOperationBuilder.getResult();
+
+        return new FinalSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, cteType.getJavaType(), newResult, operator, nested, newListener, initiator);
     }
 
-    @SuppressWarnings("unchecked")
-    protected LeafOngoingSetOperationCTECriteriaBuilderImpl<Y> createLeaf(BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> finalSetOperationBuilder) {
+    protected <T> OngoingFinalSetOperationCTECriteriaBuilderImpl<Y, T> createOngoingFinal(SetOperationType operator, boolean nested) {
+        // An ongoing final builder is always created within an existing final builder
+        return new OngoingFinalSetOperationCTECriteriaBuilderImpl<Y, T>(mainQuery, queryContext, cteType.getJavaType(), finalSetOperationBuilder.getResult(), operator, nested, finalSetOperationBuilder.getSubListener(), finalSetOperationBuilder.getInitiator());
+    }
+
+    protected LeafOngoingSetOperationCTECriteriaBuilderImpl<Y> createLeaf(FinalSetOperationCTECriteriaBuilderImpl<Y> finalSetOperationBuilder) {
         CTEBuilderListener newListener = finalSetOperationBuilder.getSubListener();
-        LeafOngoingSetOperationCTECriteriaBuilderImpl<Y> next = new LeafOngoingSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, cteKey, inline, (Class<Object>) cteType.getJavaType(), result, newListener, (FinalSetOperationCTECriteriaBuilderImpl<Object>) finalSetOperationBuilder, aliasManager.getParent(), joinManager.getParent());
+        LeafOngoingSetOperationCTECriteriaBuilderImpl<Y> next = new LeafOngoingSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, cteKey, inline, cteType.getJavaType(), result, newListener, finalSetOperationBuilder, aliasManager.getParent(), joinManager.getParent());
         newListener.onBuilderStarted(next);
         return next;
     }
 
-    @SuppressWarnings("unchecked")
-    protected <T extends AbstractCommonQueryBuilder<?, ?, ?, ?, ?>> StartOngoingSetOperationCTECriteriaBuilderImpl<Y, T> createStartOngoing(BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> finalSetOperationBuilder, T endSetResult) {
-        // TODO: This is such an ugly hack, but I don't know how else to fix this generics issue for now
-        finalSetOperationBuilder.setEndSetResult((T) endSetResult);
+    protected <T> StartOngoingSetOperationCTECriteriaBuilderImpl<Y, T> createStartOngoing(OngoingFinalSetOperationCTECriteriaBuilderImpl<Y, T> finalSetOperationBuilder, T endSetResult) {
+        finalSetOperationBuilder.setEndSetResult(endSetResult);
         
         CTEBuilderListener newListener = finalSetOperationBuilder.getSubListener();
-        StartOngoingSetOperationCTECriteriaBuilderImpl<Y, T> next = new StartOngoingSetOperationCTECriteriaBuilderImpl<Y, T>(mainQuery, queryContext, cteKey, inline, (Class<Object>) cteType.getJavaType(), result, newListener, (OngoingFinalSetOperationCTECriteriaBuilderImpl<Object>) finalSetOperationBuilder, endSetResult, aliasManager.getParent(), joinManager.getParent());
+        StartOngoingSetOperationCTECriteriaBuilderImpl<Y, T> next = new StartOngoingSetOperationCTECriteriaBuilderImpl<Y, T>(mainQuery, queryContext, cteKey, inline, cteType.getJavaType(), result, newListener, finalSetOperationBuilder, endSetResult, aliasManager.getParent(), joinManager.getParent());
         newListener.onBuilderStarted(next);
         return next;
     }
 
-    @SuppressWarnings("unchecked")
-    protected <T extends AbstractCommonQueryBuilder<?, ?, ?, ?, ?>> OngoingSetOperationCTECriteriaBuilderImpl<Y, T> createOngoing(BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> finalSetOperationBuilder, T endSetResult) {
-        // TODO: This is such an ugly hack, but I don't know how else to fix this generics issue for now
-        finalSetOperationBuilder.setEndSetResult((T) endSetResult);
+    protected <T> OngoingSetOperationCTECriteriaBuilderImpl<Y, T> createOngoing(OngoingFinalSetOperationCTECriteriaBuilderImpl<Y, T> finalSetOperationBuilder, T endSetResult) {
+        finalSetOperationBuilder.setEndSetResult(endSetResult);
 
         CTEBuilderListener newListener = finalSetOperationBuilder.getSubListener();
-        OngoingSetOperationCTECriteriaBuilderImpl<Y, T> next = new OngoingSetOperationCTECriteriaBuilderImpl<Y, T>(mainQuery, queryContext, cteKey, inline, (Class<Object>) cteType.getJavaType(), result, newListener, (OngoingFinalSetOperationCTECriteriaBuilderImpl<Object>) finalSetOperationBuilder, endSetResult, aliasManager.getParent(), joinManager.getParent());
+        OngoingSetOperationCTECriteriaBuilderImpl<Y, T> next = new OngoingSetOperationCTECriteriaBuilderImpl<Y, T>(mainQuery, queryContext, cteKey, inline, cteType.getJavaType(), result, newListener, finalSetOperationBuilder, endSetResult, aliasManager.getParent(), joinManager.getParent());
         newListener.onBuilderStarted(next);
         return next;
     }

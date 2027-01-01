@@ -2499,7 +2499,7 @@ public class JoinManager extends AbstractManager<ExpressionModifier> {
         joinOnBuilderListener.joinNode = joinNode;
         joinOnBuilderListener.startBuilder(new JoinOnBuilderImpl<X>(result, joinOnBuilderListener, parameterManager, expressionFactory, subqueryInitFactory)).onExpression("1=1").end();
         FullSelectCTECriteriaBuilder<X> cteCriteriaBuilder = mainQuery.cteManager.with(joinNode.getEntityType(), alias, result, true, this, aliasManager, this);
-        ((AbstractCTECriteriaBuilder<?, ?, ?, ?>) cteCriteriaBuilder).joinManager.addRoot(correlationPath, subqueryAlias, false);
+        ((AbstractCTECriteriaBuilder<?, ?, ?, ?, ?>) cteCriteriaBuilder).joinManager.addRoot(correlationPath, subqueryAlias, false);
         return cteCriteriaBuilder;
     }
 
@@ -2511,7 +2511,7 @@ public class JoinManager extends AbstractManager<ExpressionModifier> {
         joinOnBuilderListener.joinNode = joinNode;
         JoinOnBuilder<X> joinBuilder = joinOnBuilderListener.startBuilder(new JoinOnBuilderImpl<X>(result, joinOnBuilderListener, parameterManager, expressionFactory, subqueryInitFactory));
         FullSelectCTECriteriaBuilder<JoinOnBuilder<X>> cteCriteriaBuilder = mainQuery.cteManager.with(joinNode.getEntityType(), alias, joinBuilder, true, this, aliasManager, this);
-        ((AbstractCTECriteriaBuilder<?, ?, ?, ?>) cteCriteriaBuilder).joinManager.addRoot(correlationPath, subqueryAlias, false);
+        ((AbstractCTECriteriaBuilder<?, ?, ?, ?, ?>) cteCriteriaBuilder).joinManager.addRoot(correlationPath, subqueryAlias, false);
         return cteCriteriaBuilder;
     }
 

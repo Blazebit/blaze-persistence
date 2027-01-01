@@ -787,9 +787,11 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
             }
         }
         
-        FinalSetReturn finalSetOperationBuilder = createFinalSetOperationBuilder(type, true);
-        SubquerySetReturn subquerySetOperand = createSubquerySetOperand(finalSetOperationBuilder, parentFinalSetOperationBuilder);
-        finalSetOperationBuilder.setOperationManager.setStartQueryBuilder((AbstractCommonQueryBuilder<?, ?, ?, ?, ?>) subquerySetOperand);
+        SubquerySetReturn subquerySetOperand = createSubquerySetOperand(type, parentFinalSetOperationBuilder);
+        AbstractCommonQueryBuilder<?, ?, ?, ?, ?> operand = (AbstractCommonQueryBuilder<?, ?, ?, ?, ?>) subquerySetOperand;
+        // The operand has its own nested final builder, which has a different continuation than the parent
+        BaseFinalSetOperationBuilderImpl<?, ?, ?> finalSetOperationBuilder = operand.finalSetOperationBuilder;
+        finalSetOperationBuilder.setOperationManager.setStartQueryBuilder(operand);
         
         if (type != null) {
             parentFinalSetOperationBuilder.setOperationManager.addSetOperation(finalSetOperationBuilder);
@@ -808,7 +810,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         throw new IllegalArgumentException("Set operations aren't supported!");
     }
     
-    protected SubquerySetReturn createSubquerySetOperand(FinalSetReturn baseQueryBuilder, FinalSetReturn resultFinalSetOperationBuilder) {
+    protected SubquerySetReturn createSubquerySetOperand(SetOperationType operator, FinalSetReturn resultFinalSetOperationBuilder) {
         throw new IllegalArgumentException("Set operations aren't supported!");
     }
 
@@ -936,7 +938,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
     }
 
     private <X extends FullSelectCTECriteriaBuilder<?>> X bindEntityAttributes(String alias, String subqueryAlias, X builder, boolean forbidAlias, boolean bindFrom) {
-        AbstractCTECriteriaBuilder<?, ?, ?, ?> criteriaBuilder = (AbstractCTECriteriaBuilder<?, ?, ?, ?>) builder;
+        AbstractCTECriteriaBuilder<?, ?, ?, ?, ?> criteriaBuilder = (AbstractCTECriteriaBuilder<?, ?, ?, ?, ?>) builder;
         if (forbidAlias) {
             criteriaBuilder.aliasManager.setForbiddenAlias(alias);
         }

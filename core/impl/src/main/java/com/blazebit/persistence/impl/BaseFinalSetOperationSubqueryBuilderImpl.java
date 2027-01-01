@@ -22,10 +22,11 @@ import com.blazebit.persistence.spi.SetOperationType;
 /**
  *
  * @param <T> The query result type
+ * @param <EndSetResult> The continuation returned by endSet()
  * @author Christian Beikov
  * @since 1.1.0
  */
-public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, X extends BaseFinalSetOperationBuilder<T, X>> extends BaseFinalSetOperationBuilderImpl<T, X, BaseFinalSetOperationSubqueryBuilderImpl<T, X>> implements BaseOngoingFinalSetOperationBuilder<T, X>, SubqueryInternalBuilder<T> {
+public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, EndSetResult, X extends BaseFinalSetOperationBuilder<EndSetResult, X>> extends BaseFinalSetOperationBuilderImpl<Tuple, EndSetResult, X> implements BaseOngoingFinalSetOperationBuilder<EndSetResult, X>, SubqueryInternalBuilder<T> {
 
     protected final T result;
     protected final boolean endResultAsJoinOnBuilder;
@@ -34,9 +35,8 @@ public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, X extends Base
 
     protected final SubqueryBuilderListenerImpl<T> subListener;
     
-    @SuppressWarnings("unchecked")
-    public BaseFinalSetOperationSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, T result, boolean endResultAsJoinOnBuilder, SetOperationType operator, boolean nested, SubqueryBuilderListener<T> listener, SubqueryBuilderImpl<?> initiator) {
-        super(mainQuery, queryContext, false, (Class<T>) Tuple.class, operator, nested, result);
+    public BaseFinalSetOperationSubqueryBuilderImpl(MainQuery mainQuery, QueryContext queryContext, T result, boolean endResultAsJoinOnBuilder, SetOperationType operator, boolean nested, SubqueryBuilderListener<T> listener, SubqueryBuilderImpl<?> initiator, EndSetResult endSetResult) {
+        super(mainQuery, queryContext, false, Tuple.class, operator, nested, endSetResult);
         this.result = result;
         this.endResultAsJoinOnBuilder = endResultAsJoinOnBuilder;
         this.listener = listener;
@@ -44,7 +44,7 @@ public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, X extends Base
         this.subListener = new SubqueryBuilderListenerImpl<T>();
     }
 
-    public BaseFinalSetOperationSubqueryBuilderImpl(BaseFinalSetOperationBuilderImpl<T, X, BaseFinalSetOperationSubqueryBuilderImpl<T, X>> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
+    public BaseFinalSetOperationSubqueryBuilderImpl(BaseFinalSetOperationBuilderImpl<Tuple, EndSetResult, X> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.result = null;
         this.endResultAsJoinOnBuilder = false;
@@ -97,16 +97,16 @@ public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, X extends Base
     }
 
     private static List<Expression> getSelectExpressions(AbstractCommonQueryBuilder<?, ?, ?, ?, ?> queryBuilder) {
-        if (queryBuilder instanceof BaseFinalSetOperationSubqueryBuilderImpl<?, ?>) {
-            BaseFinalSetOperationSubqueryBuilderImpl<?, ?> setOperationBuilder = (BaseFinalSetOperationSubqueryBuilderImpl<?, ?>) queryBuilder;
+        if (queryBuilder instanceof BaseFinalSetOperationSubqueryBuilderImpl<?, ?, ?>) {
+            BaseFinalSetOperationSubqueryBuilderImpl<?, ?, ?> setOperationBuilder = (BaseFinalSetOperationSubqueryBuilderImpl<?, ?, ?>) queryBuilder;
             
             if (setOperationBuilder.initiator == null) {
                 return getSelectExpressions(setOperationBuilder.setOperationManager.getStartQueryBuilder());
             } else {
                 return setOperationBuilder.initiator.getSelectExpressions();
             }
-        } else if (queryBuilder instanceof BaseSubqueryBuilderImpl<?, ?, ?, ?>) {
-            BaseSubqueryBuilderImpl<?, ?, ?, ?> subqueryBuilder = (BaseSubqueryBuilderImpl<?, ?, ?, ?>) queryBuilder;
+        } else if (queryBuilder instanceof BaseSubqueryBuilderImpl<?, ?, ?, ?, ?>) {
+            BaseSubqueryBuilderImpl<?, ?, ?, ?, ?> subqueryBuilder = (BaseSubqueryBuilderImpl<?, ?, ?, ?, ?>) queryBuilder;
             return subqueryBuilder.getSelectExpressions();
         }
         
@@ -114,16 +114,16 @@ public abstract class BaseFinalSetOperationSubqueryBuilderImpl<T, X extends Base
     }
 
     private static Map<Integer, JpqlFunctionProcessor<?>> getJpqlFunctionProcessors(AbstractCommonQueryBuilder<?, ?, ?, ?, ?> queryBuilder) {
-        if (queryBuilder instanceof BaseFinalSetOperationSubqueryBuilderImpl<?, ?>) {
-            BaseFinalSetOperationSubqueryBuilderImpl<?, ?> setOperationBuilder = (BaseFinalSetOperationSubqueryBuilderImpl<?, ?>) queryBuilder;
+        if (queryBuilder instanceof BaseFinalSetOperationSubqueryBuilderImpl<?, ?, ?>) {
+            BaseFinalSetOperationSubqueryBuilderImpl<?, ?, ?> setOperationBuilder = (BaseFinalSetOperationSubqueryBuilderImpl<?, ?, ?>) queryBuilder;
 
             if (setOperationBuilder.initiator == null) {
                 return getJpqlFunctionProcessors(setOperationBuilder.setOperationManager.getStartQueryBuilder());
             } else {
                 return setOperationBuilder.initiator.getJpqlFunctionProcessors();
             }
-        } else if (queryBuilder instanceof BaseSubqueryBuilderImpl<?, ?, ?, ?>) {
-            BaseSubqueryBuilderImpl<?, ?, ?, ?> subqueryBuilder = (BaseSubqueryBuilderImpl<?, ?, ?, ?>) queryBuilder;
+        } else if (queryBuilder instanceof BaseSubqueryBuilderImpl<?, ?, ?, ?, ?>) {
+            BaseSubqueryBuilderImpl<?, ?, ?, ?, ?> subqueryBuilder = (BaseSubqueryBuilderImpl<?, ?, ?, ?, ?>) queryBuilder;
             return subqueryBuilder.getJpqlFunctionProcessors();
         }
 

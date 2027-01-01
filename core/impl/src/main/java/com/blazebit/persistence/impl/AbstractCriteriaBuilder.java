@@ -18,15 +18,16 @@ import java.util.Map;
  * @param <X> The concrete builder type
  * @param <Z> The builder type that should be returned on set operations
  * @param <W> The builder type that should be returned on subquery set operations
+ * @param <FinalSetReturn> The implementation type of the final set operation builder that owns this builder
  * @author Christian Beikov
  * @since 1.1.0
  */
-public abstract class AbstractCriteriaBuilder<T, X extends BaseCriteriaBuilder<T, X>, Z, W> extends AbstractCommonQueryBuilder<T, X, Z, W, BaseFinalSetOperationCriteriaBuilderImpl<T, ?>> {
+public abstract class AbstractCriteriaBuilder<T, X extends BaseCriteriaBuilder<T, X>, Z, W, FinalSetReturn extends BaseFinalSetOperationCriteriaBuilderImpl<T, ?, ?>> extends AbstractCommonQueryBuilder<T, X, Z, W, FinalSetReturn> {
     
     protected final BuilderListener<Object> listener;
     protected final BuilderListenerImpl<Object> subListener;
 
-    public AbstractCriteriaBuilder(MainQuery mainQuery, QueryContext queryContext, boolean isMainQuery, Class<T> clazz, String alias, BuilderListener<Object> listener, BaseFinalSetOperationCriteriaBuilderImpl<T, ?> finalSetOperationBuilder) {
+    public AbstractCriteriaBuilder(MainQuery mainQuery, QueryContext queryContext, boolean isMainQuery, Class<T> clazz, String alias, BuilderListener<Object> listener, FinalSetReturn finalSetOperationBuilder) {
         super(mainQuery, queryContext, isMainQuery, DbmsStatementType.SELECT, clazz, alias, finalSetOperationBuilder);
         this.listener = listener;
         this.subListener = new BuilderListenerImpl<Object>();
@@ -42,44 +43,43 @@ public abstract class AbstractCriteriaBuilder<T, X extends BaseCriteriaBuilder<T
         return subListener;
     }
 
-    protected BaseFinalSetOperationCriteriaBuilderImpl<T, ?> createFinalSetOperationBuilder(SetOperationType operator, boolean nested, boolean isSubquery) {
+    protected FinalSetOperationCriteriaBuilderImpl<T> createFinal(SetOperationType operator, boolean nested) {
         boolean wasMainQuery = isMainQuery;
         this.isMainQuery = false;
         BuilderListener<Object> newListener = finalSetOperationBuilder == null ? null : finalSetOperationBuilder.getSubListener();
-        
-        if (isSubquery) {
-            return new OngoingFinalSetOperationCriteriaBuilderImpl<T>(mainQuery, queryContext, wasMainQuery, resultType, operator, nested, newListener);
-        } else {
-            return new FinalSetOperationCriteriaBuilderImpl<T>(mainQuery, queryContext, wasMainQuery, resultType, operator, nested, newListener);
-        }
+
+        return new FinalSetOperationCriteriaBuilderImpl<T>(mainQuery, queryContext, wasMainQuery, resultType, operator, nested, newListener);
     }
 
-    @SuppressWarnings("unchecked")
-    protected LeafOngoingSetOperationCriteriaBuilderImpl<T> createLeaf(BaseFinalSetOperationCriteriaBuilderImpl<T, ?> finalSetOperationBuilder) {
+    protected <Y> OngoingFinalSetOperationCriteriaBuilderImpl<T, Y> createOngoingFinal(SetOperationType operator, boolean nested) {
+        boolean wasMainQuery = isMainQuery;
+        this.isMainQuery = false;
+        BuilderListener<Object> newListener = finalSetOperationBuilder == null ? null : finalSetOperationBuilder.getSubListener();
+
+        return new OngoingFinalSetOperationCriteriaBuilderImpl<T, Y>(mainQuery, queryContext, wasMainQuery, resultType, operator, nested, newListener);
+    }
+
+    protected LeafOngoingSetOperationCriteriaBuilderImpl<T> createLeaf(FinalSetOperationCriteriaBuilderImpl<T> finalSetOperationBuilder) {
         BuilderListener<Object> newListener = finalSetOperationBuilder.getSubListener();
-        LeafOngoingSetOperationCriteriaBuilderImpl<T> next = new LeafOngoingSetOperationCriteriaBuilderImpl<T>(mainQuery, queryContext, false, resultType, newListener, (FinalSetOperationCriteriaBuilderImpl<T>) finalSetOperationBuilder);
+        LeafOngoingSetOperationCriteriaBuilderImpl<T> next = new LeafOngoingSetOperationCriteriaBuilderImpl<T>(mainQuery, queryContext, false, resultType, newListener, finalSetOperationBuilder);
         newListener.onBuilderStarted(next);
         return next;
     }
 
-    @SuppressWarnings("unchecked")
-    protected <Y> StartOngoingSetOperationCriteriaBuilderImpl<T, Y> createStartOngoing(BaseFinalSetOperationCriteriaBuilderImpl<T, ?> finalSetOperationBuilder, Y endSetResult) {
-        // TODO: This is such an ugly hack, but I don't know how else to fix this generics issue for now
-        finalSetOperationBuilder.setEndSetResult((T) endSetResult);
+    protected <Y> StartOngoingSetOperationCriteriaBuilderImpl<T, Y> createStartOngoing(OngoingFinalSetOperationCriteriaBuilderImpl<T, Y> finalSetOperationBuilder, Y endSetResult) {
+        finalSetOperationBuilder.setEndSetResult(endSetResult);
         
         BuilderListener<Object> newListener = finalSetOperationBuilder.getSubListener();
-        StartOngoingSetOperationCriteriaBuilderImpl<T, Y> next = new StartOngoingSetOperationCriteriaBuilderImpl<T, Y>(mainQuery, queryContext, false, resultType, newListener, (OngoingFinalSetOperationCriteriaBuilderImpl<T>) finalSetOperationBuilder, endSetResult);
+        StartOngoingSetOperationCriteriaBuilderImpl<T, Y> next = new StartOngoingSetOperationCriteriaBuilderImpl<T, Y>(mainQuery, queryContext, false, resultType, newListener, finalSetOperationBuilder, endSetResult);
         newListener.onBuilderStarted(next);
         return next;
     }
 
-    @SuppressWarnings("unchecked")
-    protected <Y> OngoingSetOperationCriteriaBuilderImpl<T, Y> createOngoing(BaseFinalSetOperationCriteriaBuilderImpl<T, ?> finalSetOperationBuilder, Y endSetResult) {
-        // TODO: This is such an ugly hack, but I don't know how else to fix this generics issue for now
-        finalSetOperationBuilder.setEndSetResult((T) endSetResult);
+    protected <Y> OngoingSetOperationCriteriaBuilderImpl<T, Y> createOngoing(OngoingFinalSetOperationCriteriaBuilderImpl<T, Y> finalSetOperationBuilder, Y endSetResult) {
+        finalSetOperationBuilder.setEndSetResult(endSetResult);
 
         BuilderListener<Object> newListener = finalSetOperationBuilder.getSubListener();
-        OngoingSetOperationCriteriaBuilderImpl<T, Y> next = new OngoingSetOperationCriteriaBuilderImpl<T, Y>(mainQuery, queryContext, false, resultType, newListener, (OngoingFinalSetOperationCriteriaBuilderImpl<T>) finalSetOperationBuilder, endSetResult);
+        OngoingSetOperationCriteriaBuilderImpl<T, Y> next = new OngoingSetOperationCriteriaBuilderImpl<T, Y>(mainQuery, queryContext, false, resultType, newListener, finalSetOperationBuilder, endSetResult);
         newListener.onBuilderStarted(next);
         return next;
     }
