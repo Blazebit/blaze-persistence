@@ -74,7 +74,7 @@ public abstract class BaseUpdateCriteriaBuilderImpl<T, X extends BaseUpdateCrite
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         builder.verifyBuilderEnded();
         for (Entry<String, Integer> entry : builder.setAttributeBindingMap.entrySet()) {
-            this.setAttributeBindingMap.put(entityType.getName(), entry.getValue());
+            this.setAttributeBindingMap.put(entry.getKey(), entry.getValue());
         }
     }
 
