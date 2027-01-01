@@ -192,6 +192,8 @@ public class CTEManager extends CTEBuilderListenerImpl {
                 mainQuery, queryContext, cteKey, inline, (Class<Object>) cteClass, result, subFinalSetOperationBuilder.getSubListener(), (OngoingFinalSetOperationCTECriteriaBuilderImpl<Object>) subFinalSetOperationBuilder, leafCb, parentAliasManager, parentJoinManager
         );
         
+        subFinalSetOperationBuilder.setEndSetResult((Y) leafCb);
+
         subFinalSetOperationBuilder.setOperationManager.setStartQueryBuilder(cb);
         parentFinalSetOperationBuilder.setOperationManager.setStartQueryBuilder(subFinalSetOperationBuilder);
 
