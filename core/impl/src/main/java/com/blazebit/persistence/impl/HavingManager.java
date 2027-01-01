@@ -7,7 +7,6 @@ package com.blazebit.persistence.impl;
 
 import java.util.Set;
 
-import com.blazebit.persistence.WhereBuilder;
 import com.blazebit.persistence.impl.builder.predicate.HavingOrBuilderImpl;
 import com.blazebit.persistence.parser.SimpleQueryGenerator;
 import com.blazebit.persistence.parser.expression.Expression;
@@ -18,7 +17,7 @@ import com.blazebit.persistence.parser.expression.ExpressionFactory;
  * @author Moritz Becker
  * @since 1.0.0
  */
-public class HavingManager<T extends WhereBuilder<T>> extends PredicateManager<T> {
+public class HavingManager extends PredicateManager<HavingManager> {
 
     private final GroupByExpressionGatheringVisitor groupByExpressionGatheringVisitor;
 
@@ -37,9 +36,8 @@ public class HavingManager<T extends WhereBuilder<T>> extends PredicateManager<T
         return ClauseType.HAVING;
     }
 
-    @SuppressWarnings("unchecked")
-    HavingOrBuilderImpl<T> havingOr(AbstractCommonQueryBuilder<?, ?, ?, ?, ?> builder) {
-        return rootPredicate.startBuilder(new HavingOrBuilderImpl<T>((T) builder, rootPredicate, subqueryInitFactory, expressionFactory, parameterManager));
+    <X> HavingOrBuilderImpl<X> havingOr(X builder) {
+        return rootPredicate.startBuilder(new HavingOrBuilderImpl<X>(builder, rootPredicate, subqueryInitFactory, expressionFactory, parameterManager));
     }
 
     void buildImplicitGroupByClauses(GroupByManager groupByManager, boolean hasGroupBy, JoinVisitor joinVisitor) {
