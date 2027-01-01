@@ -932,7 +932,8 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
     }
 
     public <Z extends BaseFromQueryBuilder<BuilderType, ? extends Z>> Z fromEntitySubquery(Class<?> cteClass, String alias, String subqueryAlias) {
-        return (Z) bindEntityAttributes(alias, subqueryAlias, fromSubquery(cteClass, alias), false, true);
+        alias = fromInternal(cteClass, alias);
+        return (Z) bindEntityAttributes(alias, subqueryAlias, with(cteClass, alias, true, joinManager, false, (BuilderType) this), false, true);
     }
 
     private <X extends FullSelectCTECriteriaBuilder<?>> X bindEntityAttributes(String alias, String subqueryAlias, X builder, boolean forbidAlias, boolean bindFrom) {
