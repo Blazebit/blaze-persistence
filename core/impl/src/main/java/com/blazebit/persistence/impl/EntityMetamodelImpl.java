@@ -644,7 +644,6 @@ public class EntityMetamodelImpl implements EntityMetamodel {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public <T> T getManagedType(Class<T> cls, ManagedType<?> managedType) {
         Class<?> javaType = managedType.getJavaType();
         if (javaType == null || javaType == Map.class) {

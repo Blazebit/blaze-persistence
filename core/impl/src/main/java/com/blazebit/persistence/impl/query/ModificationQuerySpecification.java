@@ -6,6 +6,7 @@
 package com.blazebit.persistence.impl.query;
 
 import com.blazebit.persistence.ReturningObjectBuilder;
+import com.blazebit.persistence.ReturningResult;
 import com.blazebit.persistence.impl.AbstractCommonQueryBuilder;
 import com.blazebit.persistence.impl.plan.CustomModificationQueryPlan;
 import com.blazebit.persistence.impl.plan.CustomReturningModificationQueryPlan;
@@ -30,7 +31,7 @@ import java.util.Set;
  * @author Christian Beikov
  * @since 1.2.0
  */
-public class ModificationQuerySpecification<T> extends CustomQuerySpecification<T> {
+public class ModificationQuerySpecification<T> extends CustomQuerySpecification<ReturningResult<T>> {
 
     protected final Query exampleQuery;
     protected final boolean isEmbedded;
@@ -73,7 +74,7 @@ public class ModificationQuerySpecification<T> extends CustomQuerySpecification<
     }
 
     @Override
-    public SelectQueryPlan<T> createSelectPlan(int firstResult, int maxResults) {
+    public SelectQueryPlan<ReturningResult<T>> createSelectPlan(int firstResult, int maxResults) {
         if (returningColumns == null) {
             throw new UnsupportedOperationException();
         }
@@ -81,7 +82,7 @@ public class ModificationQuerySpecification<T> extends CustomQuerySpecification<
         dirty = dirty | extendedQuerySupport.applyFirstResultMaxResults(baseQuery, firstResult, maxResults);
         extendedQuerySupport.applyFirstResultMaxResults(exampleQuery, firstResult, maxResults);
         final String sql = getSql();
-        return new CustomReturningModificationQueryPlan(extendedQuerySupport, serviceProvider, baseQuery, exampleQuery, objectBuilder, participatingQueries, sql, firstResult, maxResults, returningColumns.length == 1 && objectBuilder != null, queryPlanCacheEnabled);
+        return new CustomReturningModificationQueryPlan<T>(extendedQuerySupport, serviceProvider, baseQuery, exampleQuery, objectBuilder, participatingQueries, sql, firstResult, maxResults, returningColumns.length == 1 && objectBuilder != null, queryPlanCacheEnabled);
     }
 
     @Override

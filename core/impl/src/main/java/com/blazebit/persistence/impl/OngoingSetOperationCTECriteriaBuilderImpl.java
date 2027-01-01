@@ -20,23 +20,23 @@ import java.util.Map;
  * @author Christian Beikov
  * @since 1.1.0
  */
-public class OngoingSetOperationCTECriteriaBuilderImpl<T, Z extends AbstractCommonQueryBuilder<?, ?, ?, ?, ?>> extends AbstractCTECriteriaBuilder<T, OngoingSetOperationCTECriteriaBuilder<T, Z>, OngoingSetOperationCTECriteriaBuilder<T, Z>, StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>>> implements OngoingSetOperationCTECriteriaBuilder<T, Z> {
+public class OngoingSetOperationCTECriteriaBuilderImpl<T, Z> extends AbstractCTECriteriaBuilder<T, OngoingSetOperationCTECriteriaBuilder<T, Z>, OngoingSetOperationCTECriteriaBuilder<T, Z>, StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>>, OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z>> implements OngoingSetOperationCTECriteriaBuilder<T, Z> {
 
     protected final Z endSetResult;
 
-    public OngoingSetOperationCTECriteriaBuilderImpl(MainQuery mainQuery, QueryContext queryContext, CTEManager.CTEKey cteKey, boolean inline, Class<Object> clazz, T result, CTEBuilderListener listener, OngoingFinalSetOperationCTECriteriaBuilderImpl<Object> finalSetOperationBuilder, Z endSetResult, AliasManager parentAliasManager, JoinManager parentJoinManager) {
+    public OngoingSetOperationCTECriteriaBuilderImpl(MainQuery mainQuery, QueryContext queryContext, CTEManager.CTEKey cteKey, boolean inline, Class<Object> clazz, T result, CTEBuilderListener listener, OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z> finalSetOperationBuilder, Z endSetResult, AliasManager parentAliasManager, JoinManager parentJoinManager) {
         super(mainQuery, queryContext, cteKey, inline, clazz, result, listener, finalSetOperationBuilder, parentAliasManager, parentJoinManager);
         this.endSetResult = endSetResult;
     }
 
-    public OngoingSetOperationCTECriteriaBuilderImpl(AbstractCTECriteriaBuilder<T, OngoingSetOperationCTECriteriaBuilder<T, Z>, OngoingSetOperationCTECriteriaBuilder<T, Z>, StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>>> builder, MainQuery mainQuery, QueryContext queryContext,
+    public OngoingSetOperationCTECriteriaBuilderImpl(AbstractCTECriteriaBuilder<T, OngoingSetOperationCTECriteriaBuilder<T, Z>, OngoingSetOperationCTECriteriaBuilder<T, Z>, StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>>, OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z>> builder, MainQuery mainQuery, QueryContext queryContext,
                                                      Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.endSetResult = null;
     }
 
     @Override
-    AbstractCommonQueryBuilder<Object, OngoingSetOperationCTECriteriaBuilder<T, Z>, OngoingSetOperationCTECriteriaBuilder<T, Z>, StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>>, BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?>> copy(QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping,
+    AbstractCommonQueryBuilder<Object, OngoingSetOperationCTECriteriaBuilder<T, Z>, OngoingSetOperationCTECriteriaBuilder<T, Z>, StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>>, OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z>> copy(QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping,
                                                                                                                                                                                                                                                                                                 ExpressionCopyContext copyContext) {
         return new OngoingSetOperationCTECriteriaBuilderImpl<>(this, queryContext.getParent().mainQuery, queryContext, joinManagerMapping, copyContext);
     }
@@ -53,7 +53,7 @@ public class OngoingSetOperationCTECriteriaBuilderImpl<T, Z extends AbstractComm
 
     @Override
     public boolean isEmpty() {
-        return super.isEmpty() && endSetResult.isEmpty();
+        return super.isEmpty() && ((AbstractCommonQueryBuilder<?, ?, ?, ?, ?>) endSetResult).isEmpty();
     }
 
     @Override
@@ -67,7 +67,7 @@ public class OngoingSetOperationCTECriteriaBuilderImpl<T, Z extends AbstractComm
         listener.onBuilderEnded(this);
 
         if (isEmpty() && finalSetOperationBuilder.isEmpty()) {
-            finalSetOperationBuilder.setOperationManager.replaceOperand(this, endSetResult);
+            finalSetOperationBuilder.setOperationManager.replaceOperand(this, (AbstractCommonQueryBuilder<?, ?, ?, ?, ?>) endSetResult);
         }
 
         finalSetOperationBuilder.setOperationEnded = true;
@@ -75,7 +75,6 @@ public class OngoingSetOperationCTECriteriaBuilderImpl<T, Z extends AbstractComm
     }
     
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public OngoingFinalSetOperationCTECriteriaBuilder<Z> endSetWith() {
         subListener.verifyBuilderEnded();
         this.setOperationEnded = true;
@@ -84,27 +83,28 @@ public class OngoingSetOperationCTECriteriaBuilderImpl<T, Z extends AbstractComm
             prepareAndCheck(null);
         }
         listener.onBuilderEnded(this);
-        return (OngoingFinalSetOperationCTECriteriaBuilder<Z>) (OngoingFinalSetOperationCTECriteriaBuilder) finalSetOperationBuilder;
+        return finalSetOperationBuilder;
     }
 
     @Override
-    protected BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> createFinalSetOperationBuilder(SetOperationType operator, boolean nested) {
-        return createFinalSetOperationBuilder(operator, nested, true);
+    protected OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z> createFinalSetOperationBuilder(SetOperationType operator, boolean nested) {
+        return createOngoingFinal(operator, nested);
     }
     
     @Override
-    protected OngoingSetOperationCTECriteriaBuilder<T, Z> createSetOperand(BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> finalSetOperationBuilder) {
+    protected OngoingSetOperationCTECriteriaBuilder<T, Z> createSetOperand(OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z> finalSetOperationBuilder) {
         subListener.verifyBuilderEnded();
         listener.onBuilderEnded(this);
         return createOngoing(finalSetOperationBuilder, endSetResult);
     }
 
     @Override
-    protected StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>> createSubquerySetOperand(BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> finalSetOperationBuilder, BaseFinalSetOperationCTECriteriaBuilderImpl<Object, ?> resultFinalSetOperationBuilder) {
+    protected StartOngoingSetOperationCTECriteriaBuilder<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>> createSubquerySetOperand(SetOperationType operator, OngoingFinalSetOperationCTECriteriaBuilderImpl<T, Z> resultFinalSetOperationBuilder) {
+        OngoingFinalSetOperationCTECriteriaBuilderImpl<T, MiddleOngoingSetOperationCTECriteriaBuilder<T, Z>> finalSetOperationBuilder = createOngoingFinal(operator, true);
         subListener.verifyBuilderEnded();
         listener.onBuilderEnded(this);
-        OngoingSetOperationCTECriteriaBuilderImpl<T, Z> resultCb = createOngoing(resultFinalSetOperationBuilder, endSetResult);
-        return (StartOngoingSetOperationCTECriteriaBuilder) createStartOngoing(finalSetOperationBuilder, resultCb);
+        MiddleOngoingSetOperationCTECriteriaBuilder<T, Z> resultCb = createOngoing(resultFinalSetOperationBuilder, endSetResult);
+        return createStartOngoing(finalSetOperationBuilder, resultCb);
     }
 
 }

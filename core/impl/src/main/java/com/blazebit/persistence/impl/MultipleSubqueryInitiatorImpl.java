@@ -43,7 +43,6 @@ public class MultipleSubqueryInitiatorImpl<T> extends SubqueryBuilderListenerImp
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public SubqueryInitiator<MultipleSubqueryInitiator<T>> with(String subqueryAlias) {
         verifySubqueryBuilderEnded();
         this.subqueryAlias = subqueryAlias;

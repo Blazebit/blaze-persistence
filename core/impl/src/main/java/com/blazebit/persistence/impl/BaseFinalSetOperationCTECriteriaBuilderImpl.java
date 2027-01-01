@@ -16,25 +16,26 @@ import com.blazebit.persistence.spi.SetOperationType;
 /**
  *
  * @param <T> The query result type
+ * @param <EndSetResult> The continuation returned by endSet()
  * @author Christian Beikov
  * @since 1.1.0
  */
-public abstract class BaseFinalSetOperationCTECriteriaBuilderImpl<T, X extends BaseFinalSetOperationBuilder<T, X>> extends BaseFinalSetOperationBuilderImpl<T, X, BaseFinalSetOperationCTECriteriaBuilderImpl<T, X>> implements BaseOngoingFinalSetOperationBuilder<T, X>, CTEInfoBuilder {
+public abstract class BaseFinalSetOperationCTECriteriaBuilderImpl<T, EndSetResult, X extends BaseFinalSetOperationBuilder<EndSetResult, X>> extends BaseFinalSetOperationBuilderImpl<Object, EndSetResult, X> implements BaseOngoingFinalSetOperationBuilder<EndSetResult, X>, CTEInfoBuilder {
 
     protected final T result;
     protected final CTEBuilderListener listener;
     protected final FullSelectCTECriteriaBuilderImpl<?> initiator;
     protected final CTEBuilderListenerImpl subListener;
     
-    public BaseFinalSetOperationCTECriteriaBuilderImpl(MainQuery mainQuery, QueryContext queryContext, Class<T> clazz, T result, SetOperationType operator, boolean nested, CTEBuilderListener listener, FullSelectCTECriteriaBuilderImpl<?> initiator) {
-        super(mainQuery, queryContext, false, clazz, operator, nested, result);
+    public BaseFinalSetOperationCTECriteriaBuilderImpl(MainQuery mainQuery, QueryContext queryContext, Class<Object> clazz, T result, SetOperationType operator, boolean nested, CTEBuilderListener listener, FullSelectCTECriteriaBuilderImpl<?> initiator, EndSetResult endSetResult) {
+        super(mainQuery, queryContext, false, clazz, operator, nested, endSetResult);
         this.result = result;
         this.listener = listener;
         this.initiator = initiator;
         this.subListener = new CTEBuilderListenerImpl();
     }
 
-    public BaseFinalSetOperationCTECriteriaBuilderImpl(BaseFinalSetOperationBuilderImpl<T, X, BaseFinalSetOperationCTECriteriaBuilderImpl<T, X>> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
+    public BaseFinalSetOperationCTECriteriaBuilderImpl(BaseFinalSetOperationBuilderImpl<Object, EndSetResult, X> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.result = null;
         this.listener = null;
@@ -64,8 +65,8 @@ public abstract class BaseFinalSetOperationCTECriteriaBuilderImpl<T, X extends B
     }
     
     private static CTEInfo createCTEInfo(AbstractCommonQueryBuilder<?, ?, ?, ?, ?> queryBuilder, AbstractCommonQueryBuilder<?, ?, ?, ?, ?> target) {
-        if (queryBuilder instanceof BaseFinalSetOperationCTECriteriaBuilderImpl<?, ?>) {
-            BaseFinalSetOperationCTECriteriaBuilderImpl<?, ?> setOperationBuilder = (BaseFinalSetOperationCTECriteriaBuilderImpl<?, ?>) queryBuilder;
+        if (queryBuilder instanceof BaseFinalSetOperationCTECriteriaBuilderImpl<?, ?, ?>) {
+            BaseFinalSetOperationCTECriteriaBuilderImpl<?, ?, ?> setOperationBuilder = (BaseFinalSetOperationCTECriteriaBuilderImpl<?, ?, ?>) queryBuilder;
             
             if (setOperationBuilder.initiator == null) {
                 return createCTEInfo(setOperationBuilder.setOperationManager.getStartQueryBuilder(), target);
@@ -75,8 +76,8 @@ public abstract class BaseFinalSetOperationCTECriteriaBuilderImpl<T, X extends B
                 CTEInfo info = new CTEInfo(setOperationBuilder.initiator.cteKey.getName(), setOperationBuilder.initiator.cteKey.getOwner(), setOperationBuilder.initiator.inline, setOperationBuilder.initiator.cteType, attributes, columns, false, false, target, null);
                 return info;
             }
-        } else if (queryBuilder instanceof AbstractCTECriteriaBuilder<?, ?, ?, ?>) {
-            AbstractCTECriteriaBuilder<?, ?, ?, ?> cteBuilder = (AbstractCTECriteriaBuilder<?, ?, ?, ?>) queryBuilder;
+        } else if (queryBuilder instanceof AbstractCTECriteriaBuilder<?, ?, ?, ?, ?>) {
+            AbstractCTECriteriaBuilder<?, ?, ?, ?, ?> cteBuilder = (AbstractCTECriteriaBuilder<?, ?, ?, ?, ?>) queryBuilder;
             List<String> attributes = cteBuilder.prepareAndGetAttributes();
             List<String> columns = cteBuilder.prepareAndGetColumnNames();
             CTEInfo info = new CTEInfo(cteBuilder.cteKey.getName(), cteBuilder.cteKey.getOwner(), cteBuilder.inline, cteBuilder.cteType, attributes, columns, false, false, target, null);

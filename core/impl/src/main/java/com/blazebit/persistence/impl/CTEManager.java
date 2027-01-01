@@ -183,13 +183,13 @@ public class CTEManager extends CTEBuilderListenerImpl {
         mainQuery.assertSupportsAdvancedSql("Illegal use of WITH clause!", inline);
         Class<?> cteClass = cteEntity.getJavaType();
         CTEKey cteKey = getCteKey(cteEntity, null, null);
-        FinalSetOperationCTECriteriaBuilderImpl<Y> parentFinalSetOperationBuilder = new FinalSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, (Class<Y>) cteClass, result, null, false, this, null);
-        OngoingFinalSetOperationCTECriteriaBuilderImpl<Y> subFinalSetOperationBuilder = new OngoingFinalSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, (Class<Y>) cteClass, null, null, true, parentFinalSetOperationBuilder.getSubListener(), null);
+        FinalSetOperationCTECriteriaBuilderImpl<Y> parentFinalSetOperationBuilder = new FinalSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, (Class<Object>) cteClass, result, null, false, this, null);
+        OngoingFinalSetOperationCTECriteriaBuilderImpl<Y, LeafOngoingFinalSetOperationCTECriteriaBuilder<Y>> subFinalSetOperationBuilder = new OngoingFinalSetOperationCTECriteriaBuilderImpl<Y, LeafOngoingFinalSetOperationCTECriteriaBuilder<Y>>(mainQuery, queryContext, (Class<Object>) cteClass, null, null, true, parentFinalSetOperationBuilder.getSubListener(), null);
         this.onBuilderStarted(parentFinalSetOperationBuilder);
         
-        LeafOngoingSetOperationCTECriteriaBuilderImpl<Y> leafCb = new LeafOngoingSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, cteKey, inline, (Class<Object>) cteClass, result, parentFinalSetOperationBuilder.getSubListener(), (FinalSetOperationCTECriteriaBuilderImpl<Object>) parentFinalSetOperationBuilder, parentAliasManager, parentJoinManager);
-        StartOngoingSetOperationCTECriteriaBuilderImpl<Y, LeafOngoingSetOperationCTECriteriaBuilderImpl<Y>> cb = new StartOngoingSetOperationCTECriteriaBuilderImpl<Y, LeafOngoingSetOperationCTECriteriaBuilderImpl<Y>>(
-                mainQuery, queryContext, cteKey, inline, (Class<Object>) cteClass, result, subFinalSetOperationBuilder.getSubListener(), (OngoingFinalSetOperationCTECriteriaBuilderImpl<Object>) subFinalSetOperationBuilder, leafCb, parentAliasManager, parentJoinManager
+        LeafOngoingSetOperationCTECriteriaBuilderImpl<Y> leafCb = new LeafOngoingSetOperationCTECriteriaBuilderImpl<Y>(mainQuery, queryContext, cteKey, inline, (Class<Object>) cteClass, result, parentFinalSetOperationBuilder.getSubListener(), parentFinalSetOperationBuilder, parentAliasManager, parentJoinManager);
+        StartOngoingSetOperationCTECriteriaBuilderImpl<Y, LeafOngoingFinalSetOperationCTECriteriaBuilder<Y>> cb = new StartOngoingSetOperationCTECriteriaBuilderImpl<Y, LeafOngoingFinalSetOperationCTECriteriaBuilder<Y>>(
+                mainQuery, queryContext, cteKey, inline, (Class<Object>) cteClass, result, subFinalSetOperationBuilder.getSubListener(), subFinalSetOperationBuilder, leafCb, parentAliasManager, parentJoinManager
         );
         
         subFinalSetOperationBuilder.setOperationManager.setStartQueryBuilder(cb);
@@ -198,8 +198,7 @@ public class CTEManager extends CTEBuilderListenerImpl {
         subFinalSetOperationBuilder.getSubListener().onBuilderStarted(cb);
         parentFinalSetOperationBuilder.getSubListener().onBuilderStarted(leafCb);
 
-        // Generics hell..
-        return (StartOngoingSetOperationCTECriteriaBuilder) cb;
+        return cb;
     }
 
     @SuppressWarnings("unchecked")

@@ -44,17 +44,18 @@ import java.util.stream.Stream;
 /**
  *
  * @param <T> The query result type
+ * @param <EndSetResult> The continuation returned by endSet()
  * @author Christian Beikov
  * @since 1.1.0
  */
-public abstract class BaseFinalSetOperationBuilderImpl<T, X extends BaseFinalSetOperationBuilder<T, X>, Y extends BaseFinalSetOperationBuilderImpl<T, X, Y>> extends AbstractCommonQueryBuilder<T, X, AbstractCommonQueryBuilder<?, ?, ?, ?, ?>, AbstractCommonQueryBuilder<?, ?, ?, ?, ?>, Y> implements BaseFinalSetOperationBuilder<T, X>, BaseOngoingFinalSetOperationBuilder<T, X> {
+public abstract class BaseFinalSetOperationBuilderImpl<T, EndSetResult, X extends BaseFinalSetOperationBuilder<EndSetResult, X>> extends AbstractCommonQueryBuilder<T, X, AbstractCommonQueryBuilder<?, ?, ?, ?, ?>, AbstractCommonQueryBuilder<?, ?, ?, ?, ?>, BaseFinalSetOperationBuilderImpl<T, EndSetResult, X>> implements BaseFinalSetOperationBuilder<EndSetResult, X>, BaseOngoingFinalSetOperationBuilder<EndSetResult, X> {
 
-    protected T endSetResult;
+    protected EndSetResult endSetResult;
     
     protected final SetOperationManager setOperationManager;
     protected final List<DefaultOrderByElement> orderByElements;
 
-    public BaseFinalSetOperationBuilderImpl(MainQuery mainQuery, QueryContext queryContext, boolean isMainQuery, Class<T> clazz, SetOperationType operator, boolean nested, T endSetResult) {
+    public BaseFinalSetOperationBuilderImpl(MainQuery mainQuery, QueryContext queryContext, boolean isMainQuery, Class<T> clazz, SetOperationType operator, boolean nested, EndSetResult endSetResult) {
         super(mainQuery, queryContext, isMainQuery, DbmsStatementType.SELECT, clazz, null, null, false, null, null);
         this.endSetResult = endSetResult;
         this.setOperationManager = new SetOperationManager(operator, nested);
@@ -63,7 +64,7 @@ public abstract class BaseFinalSetOperationBuilderImpl<T, X extends BaseFinalSet
         this.needsCheck = false;
     }
 
-    public BaseFinalSetOperationBuilderImpl(BaseFinalSetOperationBuilderImpl<T, X, Y> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
+    public BaseFinalSetOperationBuilderImpl(BaseFinalSetOperationBuilderImpl<T, EndSetResult, X> builder, MainQuery mainQuery, QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         super(builder, mainQuery, queryContext, joinManagerMapping, copyContext);
         this.setOperationManager = new SetOperationManager(builder.setOperationManager, queryContext, joinManagerMapping, copyContext);
         this.orderByElements = new ArrayList<>(builder.orderByElements);
@@ -162,15 +163,15 @@ public abstract class BaseFinalSetOperationBuilderImpl<T, X extends BaseFinalSet
         return orderByElements;
     }
     
-    public T getEndSetResult() {
+    public EndSetResult getEndSetResult() {
         return endSetResult;
     }
     
-    public void setEndSetResult(T endSetResult) {
+    public void setEndSetResult(EndSetResult endSetResult) {
         this.endSetResult = endSetResult;
     }
 
-    public T endSet() {
+    public EndSetResult endSet() {
         this.setOperationEnded = true;
         prepareAndCheck(null);
         return endSetResult;
@@ -416,7 +417,6 @@ public abstract class BaseFinalSetOperationBuilderImpl<T, X extends BaseFinalSet
         );
         
         // Unfortunately we need this little adapter here
-        @SuppressWarnings("rawtypes")
         TypedQuery<T> query = new CustomSQLTypedQuery<T>(
                 querySpecification,
                 baseQuery,

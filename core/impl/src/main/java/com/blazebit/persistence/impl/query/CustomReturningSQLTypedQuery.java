@@ -41,21 +41,18 @@ public class CustomReturningSQLTypedQuery<T> extends AbstractCustomQuery<Returni
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public List<ReturningResult<T>> getResultList() {
         bindParameters();
         return querySpecification.createSelectPlan(firstResult, maxResults).getResultList();
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public ReturningResult<T> getSingleResult() {
         bindParameters();
         return querySpecification.createSelectPlan(firstResult, maxResults).getSingleResult();
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public ReturningResult<T> getSingleResultOrNull() {
         bindParameters();
         return querySpecification.createSelectPlan(firstResult, maxResults).getSingleResultOrNull();

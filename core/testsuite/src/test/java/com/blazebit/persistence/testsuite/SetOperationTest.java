@@ -6,13 +6,17 @@
 package com.blazebit.persistence.testsuite;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
+import java.util.Arrays;
 import java.util.List;
 
 import javax.persistence.EntityManager;
 import javax.persistence.Tuple;
 
+import com.blazebit.persistence.BaseFinalSetOperationBuilder;
 import com.blazebit.persistence.CriteriaBuilder;
+import com.blazebit.persistence.FinalSetOperationCTECriteriaBuilder;
 import com.blazebit.persistence.FinalSetOperationCriteriaBuilder;
 import com.blazebit.persistence.FinalSetOperationSubqueryBuilder;
 import com.blazebit.persistence.LeafOngoingFinalSetOperationCriteriaBuilder;
@@ -375,6 +379,23 @@ public class SetOperationTest extends AbstractCoreTest {
     }
     
     /* Set operation nesting */
+
+    @Test
+    @Category({ NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
+    public void testStartSetWithContinuation() {
+        LeafOngoingFinalSetOperationCriteriaBuilder<String> leaf = cbf.startSet(em, String.class)
+                .from(Document.class, "d1").select("d1.name", "docName")
+                .where("d1.name").eq("D1")
+            .endSetWith().endSet();
+
+        FinalSetOperationCriteriaBuilder<String> cb = leaf.union()
+                .from(Document.class, "d2").select("d2.name", "docName")
+                .where("d2.name").eq("D2")
+            .endSet()
+            .orderByAsc("docName");
+
+        assertEquals(Arrays.asList("D1", "D2"), cb.getResultList());
+    }
 
     @Test
     @Category({ NoMySQL.class, NoFirebird.class, NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
@@ -1096,6 +1117,134 @@ public class SetOperationTest extends AbstractCoreTest {
         assertEquals(expected, cb.getQueryString());
         List<Document> resultList = cb.getResultList();
         assertEquals(3, resultList.size());
+    }
+
+    @Test
+    @Category({ NoMySQL.class, NoFirebird.class, NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
+    public void testFinalSetOperationBuilderResultType() {
+        BaseFinalSetOperationBuilder<Void, FinalSetOperationCriteriaBuilder<String>> result = cbf.create(em, String.class)
+                .from(Document.class, "d1").select("d1.name", "docName")
+            .startExcept()
+                    .from(Document.class, "d2").select("d2.name", "docName")
+                .union()
+                    .from(Document.class, "d3").select("d3.name", "docName")
+            .endSetWith().orderByDesc("docName").setMaxResults(1).endSet()
+            .except()
+                .from(Document.class, "d4").select("d4.name", "docName").where("d4.name").eq("D1")
+            .endSet();
+        FinalSetOperationCriteriaBuilder<String> cb = result.orderByDesc("docName").setMaxResults(1);
+
+        assertEquals(Arrays.asList("D2"), cb.getResultList());
+    }
+
+    @Test
+    @Category({ NoMySQL.class, NoFirebird.class, NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
+    public void testNestedSetContinuationCriteria() {
+        FinalSetOperationCriteriaBuilder<Long> cb = cbf.create(em, Long.class)
+                .from(Document.class, "d1").select("d1.id", "docId")
+            .startUnion()
+                    .from(Document.class, "d2").select("d2.id", "docId")
+                .union()
+                    .from(Document.class, "d3").select("d3.id", "docId")
+                .startExcept()
+                        .from(Document.class, "d4").select("d4.id", "docId")
+                    .union()
+                        .from(Document.class, "d5").select("d5.id", "docId")
+                    .except()
+                        .from(Document.class, "d6").select("d6.id", "docId")
+                .endSetWith().orderByAsc("docId").setMaxResults(1).endSet()
+                .except()
+                    .from(Document.class, "d7").select("d7.id", "docId")
+            .endSetWith().orderByDesc("docId").setMaxResults(2).endSet()
+            .startUnion()
+                .from(Document.class, "d8").select("d8.id", "docId")
+            .endSetWith().endSet()
+            .endSet()
+            .orderByAsc("docId").setMaxResults(3);
+
+        assertEquals("(" + nestedSetQuery() + ")\nORDER BY docId ASC", cb.getQueryString());
+    }
+
+    @Test
+    @Category({ NoMySQL.class, NoFirebird.class, NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
+    public void testNestedSetContinuationCTE() {
+        CriteriaBuilder<IdHolderCTE> cb = cbf.create(em, IdHolderCTE.class, "h");
+        FinalSetOperationCTECriteriaBuilder<CriteriaBuilder<IdHolderCTE>> set = cb.with(IdHolderCTE.class, false)
+                .from(Document.class, "d1").bind("id").select("d1.id", "docId")
+            .startUnion()
+                    .from(Document.class, "d2").bind("id").select("d2.id", "docId")
+                .union()
+                    .from(Document.class, "d3").bind("id").select("d3.id", "docId")
+                .startExcept()
+                        .from(Document.class, "d4").bind("id").select("d4.id", "docId")
+                    .union()
+                        .from(Document.class, "d5").bind("id").select("d5.id", "docId")
+                    .except()
+                        .from(Document.class, "d6").bind("id").select("d6.id", "docId")
+                .endSetWith().orderByAsc("docId").setMaxResults(1).endSet()
+                .except()
+                    .from(Document.class, "d7").bind("id").select("d7.id", "docId")
+            .endSetWith().orderByDesc("docId").setMaxResults(2).endSet()
+            .startUnion()
+                .from(Document.class, "d8").bind("id").select("d8.id", "docId")
+            .endSetWith().endSet()
+            .endSet();
+
+        verifyException(cb, BuilderChainingException.class, r -> r.getQueryString());
+        assertSame(cb, set.end());
+        assertEquals("WITH IdHolderCTE(id) AS(\n" + nestedSetQuery() + "\n)\n"
+                + "SELECT h FROM IdHolderCTE h ORDER BY h.id ASC", cb.orderByAsc("h.id").getQueryString());
+    }
+
+    @Test
+    @Category({ NoMySQL.class, NoFirebird.class, NoDatanucleus.class, NoEclipselink.class, NoOpenJPA.class })
+    public void testNestedSetContinuationSubquery() {
+        CriteriaBuilder<Document> cb = cbf.create(em, Document.class, "d");
+        FinalSetOperationSubqueryBuilder<CriteriaBuilder<Document>> set = cb.where("d.id").in()
+                .from(Document.class, "d1").select("d1.id", "docId")
+            .startUnion()
+                    .from(Document.class, "d2").select("d2.id", "docId")
+                .union()
+                    .from(Document.class, "d3").select("d3.id", "docId")
+                .startExcept()
+                        .from(Document.class, "d4").select("d4.id", "docId")
+                    .union()
+                        .from(Document.class, "d5").select("d5.id", "docId")
+                    .except()
+                        .from(Document.class, "d6").select("d6.id", "docId")
+                .endSetWith().orderByAsc("docId").setMaxResults(1).endSet()
+                .except()
+                    .from(Document.class, "d7").select("d7.id", "docId")
+            .endSetWith().orderByDesc("docId").setMaxResults(2).endSet()
+            .startUnion()
+                .from(Document.class, "d8").select("d8.id", "docId")
+            .endSetWith().endSet()
+            .endSet();
+
+        verifyException(cb, BuilderChainingException.class, r -> r.getQueryString());
+        assertSame(cb, set.end());
+        assertEquals("SELECT d FROM Document d WHERE d.id IN (" + nestedSetQuery()
+                + ") ORDER BY d.id ASC", cb.orderByAsc("d.id").getQueryString());
+    }
+
+    private String nestedSetQuery() {
+        return "SELECT d1.id AS docId FROM Document d1\n"
+                + "UNION\n"
+                + "((SELECT d2.id AS docId FROM Document d2\n"
+                + "UNION\n"
+                + "SELECT d3.id AS docId FROM Document d3\n"
+                + "EXCEPT\n"
+                + "((SELECT d4.id AS docId FROM Document d4\n"
+                + "UNION\n"
+                + "SELECT d5.id AS docId FROM Document d5\n"
+                + "EXCEPT\n"
+                + "SELECT d6.id AS docId FROM Document d6)\n"
+                + "ORDER BY docId ASC LIMIT 1)\n"
+                + "EXCEPT\n"
+                + "SELECT d7.id AS docId FROM Document d7)\n"
+                + "ORDER BY docId DESC LIMIT 2)\n"
+                + "UNION\n"
+                + "SELECT d8.id AS docId FROM Document d8";
     }
 
     protected String setOperation(SetOperationType type, String... queries) {

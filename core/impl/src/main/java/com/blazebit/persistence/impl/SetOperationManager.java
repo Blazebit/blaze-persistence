@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import com.blazebit.persistence.MiddleOngoingSetOperationCTECriteriaBuilder;
 import com.blazebit.persistence.parser.expression.ExpressionCopyContext;
 import com.blazebit.persistence.spi.SetOperationType;
 
@@ -94,7 +93,7 @@ public class SetOperationManager {
         }
     }
 
-    public <T, Z extends AbstractCommonQueryBuilder<?, ?, ?, ?, ?>> void replaceOperand(MiddleOngoingSetOperationCTECriteriaBuilder<T, Z> oldOperand, Z newOperand) {
+    public void replaceOperand(AbstractCommonQueryBuilder<?, ?, ?, ?, ?> oldOperand, AbstractCommonQueryBuilder<?, ?, ?, ?, ?> newOperand) {
         if (startQueryBuilder == oldOperand) {
             startQueryBuilder = newOperand;
             return;

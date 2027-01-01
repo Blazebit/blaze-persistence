@@ -16,7 +16,7 @@ Changes that happened in releases
 
 ### Backwards-incompatible changes
 
-None yet
+* `FinalSetOperationCriteriaBuilder` now passes `Void` instead of its query result type as the builder result type `T` of `BaseFinalSetOperationBuilder`, because it has no enclosing builder
 
 ## 1.6.20
 

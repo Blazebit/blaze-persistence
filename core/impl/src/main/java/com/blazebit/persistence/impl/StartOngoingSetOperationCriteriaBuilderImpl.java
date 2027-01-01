@@ -20,11 +20,11 @@ import java.util.Map;
  * @author Christian Beikov
  * @since 1.1.0
  */
-public class StartOngoingSetOperationCriteriaBuilderImpl<T, Z> extends AbstractCriteriaBuilder<T, StartOngoingSetOperationCriteriaBuilder<T, Z>, OngoingSetOperationCriteriaBuilder<T, Z>, StartOngoingSetOperationCriteriaBuilder<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>>> implements StartOngoingSetOperationCriteriaBuilder<T, Z> {
+public class StartOngoingSetOperationCriteriaBuilderImpl<T, Z> extends AbstractCriteriaBuilder<T, StartOngoingSetOperationCriteriaBuilder<T, Z>, OngoingSetOperationCriteriaBuilder<T, Z>, StartOngoingSetOperationCriteriaBuilder<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>>, OngoingFinalSetOperationCriteriaBuilderImpl<T, Z>> implements StartOngoingSetOperationCriteriaBuilder<T, Z> {
 
     private final Z endSetResult;
     
-    public StartOngoingSetOperationCriteriaBuilderImpl(MainQuery mainQuery, QueryContext queryContext, boolean isMainQuery, Class<T> clazz, BuilderListener<Object> listener, OngoingFinalSetOperationCriteriaBuilderImpl<T> finalSetOperationBuilder, Z endSetResult) {
+    public StartOngoingSetOperationCriteriaBuilderImpl(MainQuery mainQuery, QueryContext queryContext, boolean isMainQuery, Class<T> clazz, BuilderListener<Object> listener, OngoingFinalSetOperationCriteriaBuilderImpl<T, Z> finalSetOperationBuilder, Z endSetResult) {
         super(mainQuery, queryContext, isMainQuery, clazz, null, listener, finalSetOperationBuilder);
         this.endSetResult = endSetResult;
     }
@@ -35,7 +35,7 @@ public class StartOngoingSetOperationCriteriaBuilderImpl<T, Z> extends AbstractC
     }
 
     @Override
-    AbstractCommonQueryBuilder<T, StartOngoingSetOperationCriteriaBuilder<T, Z>, OngoingSetOperationCriteriaBuilder<T, Z>, StartOngoingSetOperationCriteriaBuilder<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>>, BaseFinalSetOperationCriteriaBuilderImpl<T, ?>> copy(QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
+    AbstractCommonQueryBuilder<T, StartOngoingSetOperationCriteriaBuilder<T, Z>, OngoingSetOperationCriteriaBuilder<T, Z>, StartOngoingSetOperationCriteriaBuilder<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>>, OngoingFinalSetOperationCriteriaBuilderImpl<T, Z>> copy(QueryContext queryContext, Map<JoinManager, JoinManager> joinManagerMapping, ExpressionCopyContext copyContext) {
         return new StartOngoingSetOperationCriteriaBuilderImpl<>(this, queryContext.getParent().mainQuery, queryContext, joinManagerMapping, copyContext);
     }
 
@@ -53,7 +53,6 @@ public class StartOngoingSetOperationCriteriaBuilderImpl<T, Z> extends AbstractC
     }
     
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public OngoingFinalSetOperationCriteriaBuilder<Z> endSetWith() {
         subListener.verifyBuilderEnded();
         this.setOperationEnded = true;
@@ -62,23 +61,24 @@ public class StartOngoingSetOperationCriteriaBuilderImpl<T, Z> extends AbstractC
             prepareAndCheck(null);
         }
         listener.onBuilderEnded(this);
-        return (OngoingFinalSetOperationCriteriaBuilder<Z>) (OngoingFinalSetOperationCriteriaBuilder) finalSetOperationBuilder;
+        return finalSetOperationBuilder;
     }
 
     @Override
-    protected BaseFinalSetOperationCriteriaBuilderImpl<T, ?> createFinalSetOperationBuilder(SetOperationType operator, boolean nested) {
-        return createFinalSetOperationBuilder(operator, nested, true);
+    protected OngoingFinalSetOperationCriteriaBuilderImpl<T, Z> createFinalSetOperationBuilder(SetOperationType operator, boolean nested) {
+        return createOngoingFinal(operator, nested);
     }
 
     @Override
-    protected OngoingSetOperationCriteriaBuilder<T, Z> createSetOperand(BaseFinalSetOperationCriteriaBuilderImpl<T, ?> finalSetOperationBuilder) {
+    protected OngoingSetOperationCriteriaBuilder<T, Z> createSetOperand(OngoingFinalSetOperationCriteriaBuilderImpl<T, Z> finalSetOperationBuilder) {
         subListener.verifyBuilderEnded();
         listener.onBuilderEnded(this);
         return createOngoing(finalSetOperationBuilder, endSetResult);
     }
 
     @Override
-    protected StartOngoingSetOperationCriteriaBuilder<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>> createSubquerySetOperand(BaseFinalSetOperationCriteriaBuilderImpl<T, ?> finalSetOperationBuilder, BaseFinalSetOperationCriteriaBuilderImpl<T, ?> resultFinalSetOperationBuilder) {
+    protected StartOngoingSetOperationCriteriaBuilder<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>> createSubquerySetOperand(SetOperationType operator, OngoingFinalSetOperationCriteriaBuilderImpl<T, Z> resultFinalSetOperationBuilder) {
+        OngoingFinalSetOperationCriteriaBuilderImpl<T, MiddleOngoingSetOperationCriteriaBuilder<T, Z>> finalSetOperationBuilder = createOngoingFinal(operator, true);
         subListener.verifyBuilderEnded();
         listener.onBuilderEnded(this);
         MiddleOngoingSetOperationCriteriaBuilder<T, Z> resultCb = createStartOngoing(resultFinalSetOperationBuilder, endSetResult);

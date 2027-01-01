@@ -178,7 +178,7 @@ public class PaginatedCriteriaBuilderImpl<T> extends AbstractFullQueryBuilder<T,
             identifierExpressions = resultUniqueExpressions;
         }
 
-        SubqueryBuilderImpl<T> subqueryBuilder = new SubqueryBuilderImpl<T>(criteriaBuilder.mainQuery, new QueryContext(criteriaBuilder, ClauseType.WHERE), criteriaBuilder.aliasManager, criteriaBuilder.joinManager, criteriaBuilder.mainQuery.subqueryExpressionFactory, null, false, null);
+        SubqueryBuilderImpl<Void> subqueryBuilder = new SubqueryBuilderImpl<Void>(criteriaBuilder.mainQuery, new QueryContext(criteriaBuilder, ClauseType.WHERE), criteriaBuilder.aliasManager, criteriaBuilder.joinManager, criteriaBuilder.mainQuery.subqueryExpressionFactory, null, null);
         // We always need synthetic aliases for subquery select items because Hibernate does not resolve aliases in the order by clause of subqueries
         applyPageIdQueryInto(subqueryBuilder, keysetPage, firstResult, maxResults, identifierExpressions, true);
 
@@ -467,24 +467,25 @@ public class PaginatedCriteriaBuilderImpl<T> extends AbstractFullQueryBuilder<T,
             collectEntityFunctionNodes(entityFunctionNodes, baseQuery, entityFunctions, Collections.<JoinNode>emptyList(), false, 0);
         }
         boolean shouldRenderCteNodes = renderCteNodes(false);
-        List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.EMPTY_LIST;
-        Collection<Parameter<?>> parameters;
+        List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.<CTENode>emptyList();
+        Collection<? extends Parameter<?>> parameters;
         Map<String, String> valuesParameters = parameterManager.getValuesParameters();
         Map<String, ValuesParameterBinder> valuesBinders = parameterManager.getValuesBinders();
         if (dualNode == null) {
-            parameters = (Collection<Parameter<?>>) (Collection<?>) parameterManager.getParameterImpls();
+            parameters = parameterManager.getParameterImpls();
         } else {
-            parameters = new ArrayList<>(parameterManager.getParameters());
+            Collection<Parameter<?>> extendedParameters = new ArrayList<Parameter<?>>(parameterManager.getParameterImpls());
             String valueParameterName = dualNode.getAlias() + "_value_0";
             String[][] parameterNames = new String[1][1];
             parameterNames[0][0] = valueParameterName;
             ParameterManager.ValuesParameterWrapper valuesParameterWrapper = new ParameterManager.ValuesParameterWrapper(dualNode.getJavaType(), parameterNames, new AttributeAccessor[1]);
-            parameters.add(new ParameterManager.ParameterImpl<Object>(dualNode.getAlias(), false, null, null, valuesParameterWrapper));
+            extendedParameters.add(new ParameterManager.ParameterImpl<Object>(dualNode.getAlias(), false, null, null, valuesParameterWrapper));
+            parameters = extendedParameters;
             valuesParameters = new HashMap<>(valuesParameters);
             valuesParameters.put(valueParameterName, dualNode.getAlias());
             valuesBinders.put(dualNode.getAlias(), valuesParameterWrapper.getBinder());
         }
-        QuerySpecification querySpecification = new CustomQuerySpecification(
+        QuerySpecification<X> querySpecification = new CustomQuerySpecification<>(
                 this, baseQuery, parameters, parameterListNames, null, null, keyRestrictedLeftJoinAliases, entityFunctionNodes,
                 mainQuery.cteManager.isRecursive(), ctes, shouldRenderCteNodes, mainQuery.getQueryConfiguration().isQueryPlanCacheEnabled(), null
         );
@@ -930,29 +931,30 @@ public class PaginatedCriteriaBuilderImpl<T> extends AbstractFullQueryBuilder<T,
             List<String> keyRestrictedLeftJoinAliases = getKeyRestrictedLeftJoinAliases(baseQuery, keyRestrictedLeftJoins, clauseExclusions);
             List<EntityFunctionNode> entityFunctionNodes = getEntityFunctionNodes(baseQuery, entityFunctions);
             boolean shouldRenderCteNodes = renderCteNodes(false);
-            List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.EMPTY_LIST;
+            List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.<CTENode>emptyList();
 
-            Collection<Parameter<?>> parameters;
+            Collection<? extends Parameter<?>> parameters;
             Map<String, String> valuesParameters = parameterManager.getValuesParameters();
             Map<String, ValuesParameterBinder> valuesBinders = parameterManager.getValuesBinders();
 
             boolean externalIdQuery = !isWithInlineIdQuery() && (hasCollections || withForceIdQuery);
             JoinNode dualNode = null;
             if (!externalIdQuery && firstResult < maximumCount && withCountQuery && withInlineCountQuery && maximumCount != Long.MAX_VALUE) {
-                parameters = new ArrayList<>(parameterManager.getParameters());
+                Collection<Parameter<?>> extendedParameters = new ArrayList<Parameter<?>>(parameterManager.getParameterImpls());
                 dualNode = createDualNode();
                 String valueParameterName = dualNode.getAlias() + "_value_0";
                 String[][] parameterNames = new String[1][1];
                 parameterNames[0][0] = valueParameterName;
                 ParameterManager.ValuesParameterWrapper valuesParameterWrapper = new ParameterManager.ValuesParameterWrapper(dualNode.getJavaType(), parameterNames, new AttributeAccessor[1]);
-                parameters.add(new ParameterManager.ParameterImpl<Object>(dualNode.getAlias(), false, null, null, valuesParameterWrapper));
+                extendedParameters.add(new ParameterManager.ParameterImpl<Object>(dualNode.getAlias(), false, null, null, valuesParameterWrapper));
+                parameters = extendedParameters;
                 valuesParameters = new HashMap<>(valuesParameters);
                 valuesParameters.put(valueParameterName, dualNode.getAlias());
                 valuesBinders.put(dualNode.getAlias(), valuesParameterWrapper.getBinder());
             } else {
-                parameters = (Collection<Parameter<?>>) (Collection<?>) parameterManager.getParameterImpls();
+                parameters = parameterManager.getParameterImpls();
             }
-            QuerySpecification querySpecification = new CustomQuerySpecification(
+            QuerySpecification<T> querySpecification = new CustomQuerySpecification<>(
                     this, baseQuery, parameters, parameterListNames, null, null, keyRestrictedLeftJoinAliases, entityFunctionNodes,
                     mainQuery.cteManager.isRecursive(), ctes, shouldRenderCteNodes, mainQuery.getQueryConfiguration().isQueryPlanCacheEnabled(), null
             );
@@ -1026,8 +1028,8 @@ public class PaginatedCriteriaBuilderImpl<T> extends AbstractFullQueryBuilder<T,
         List<String> keyRestrictedLeftJoinAliases = getKeyRestrictedLeftJoinAliases(baseQuery, keyRestrictedLeftJoins, ID_QUERY_CLAUSE_EXCLUSIONS);
         List<EntityFunctionNode> entityFunctionNodes = getEntityFunctionNodes(baseQuery, entityFunctions);
         boolean shouldRenderCteNodes = renderCteNodes(false);
-        List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.EMPTY_LIST;
-        QuerySpecification querySpecification = new CustomQuerySpecification(
+        List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.<CTENode>emptyList();
+        QuerySpecification<?> querySpecification = new CustomQuerySpecification<>(
                 this, baseQuery, parameterManager.getParameterImpls(), parameterListNames, null, null, keyRestrictedLeftJoinAliases, entityFunctionNodes,
                 mainQuery.cteManager.isRecursive(), ctes, shouldRenderCteNodes, mainQuery.getQueryConfiguration().isQueryPlanCacheEnabled(), null
         );
@@ -1073,15 +1075,16 @@ public class PaginatedCriteriaBuilderImpl<T> extends AbstractFullQueryBuilder<T,
         List<String> keyRestrictedLeftJoinAliases = getKeyRestrictedLeftJoinAliases(baseQuery, keyRestrictedLeftJoins, OBJECT_QUERY_CLAUSE_EXCLUSIONS);
         List<EntityFunctionNode> entityFunctionNodes = getEntityFunctionNodes(baseQuery, entityFunctions);
         boolean shouldRenderCteNodes = renderCteNodes(false);
-        List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.EMPTY_LIST;
-        Collection<Parameter<?>> parameters;
+        List<CTENode> ctes = shouldRenderCteNodes ? getCteNodes(false) : Collections.<CTENode>emptyList();
+        Collection<? extends Parameter<?>> parameters;
         if (identifierExpressionsToUse.length == 1) {
-            parameters = new ArrayList<>(parameterManager.getParameters());
-            parameters.add(baseQuery.getParameter(ID_PARAM_NAME));
+            Collection<Parameter<?>> extendedParameters = new ArrayList<Parameter<?>>(parameterManager.getParameterImpls());
+            extendedParameters.add(baseQuery.getParameter(ID_PARAM_NAME));
+            parameters = extendedParameters;
         } else {
-            parameters = (Collection<Parameter<?>>) (Collection<?>) parameterManager.getParameterImpls();
+            parameters = parameterManager.getParameterImpls();
         }
-        QuerySpecification querySpecification = new CustomQuerySpecification(
+        QuerySpecification<T> querySpecification = new CustomQuerySpecification<>(
                 this, baseQuery, parameters, parameterListNames, null, null, keyRestrictedLeftJoinAliases, entityFunctionNodes,
                 mainQuery.cteManager.isRecursive(), ctes, shouldRenderCteNodes, mainQuery.getQueryConfiguration().isQueryPlanCacheEnabled(), null
         );

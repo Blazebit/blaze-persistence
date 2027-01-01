@@ -176,7 +176,6 @@ public class PaginatedTypedQueryImpl<X> implements PaginatedTypedQuery<X> {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public PagedList<X> getResultList() {
         int queryFirstResult = firstResult;
         int firstRow = firstResult;
@@ -470,7 +469,6 @@ public class PaginatedTypedQueryImpl<X> implements PaginatedTypedQuery<X> {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public X getSingleResult() {
         List<X> result = getResultList();
         if (result.size() == 0) {

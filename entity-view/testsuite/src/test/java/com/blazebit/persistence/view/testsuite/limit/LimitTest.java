@@ -19,9 +19,15 @@ import com.blazebit.persistence.testsuite.entity.Document;
 import com.blazebit.persistence.testsuite.entity.Person;
 import com.blazebit.persistence.testsuite.tx.TxVoidWork;
 import com.blazebit.persistence.view.ConfigurationProperties;
+import com.blazebit.persistence.view.CorrelationBuilder;
+import com.blazebit.persistence.view.CorrelationProvider;
+import com.blazebit.persistence.view.EntityView;
 import com.blazebit.persistence.view.EntityViewManager;
 import com.blazebit.persistence.view.EntityViewSetting;
 import com.blazebit.persistence.view.EntityViews;
+import com.blazebit.persistence.view.FetchStrategy;
+import com.blazebit.persistence.view.Limit;
+import com.blazebit.persistence.view.MappingCorrelated;
 import com.blazebit.persistence.view.spi.EntityViewConfiguration;
 import com.blazebit.persistence.view.testsuite.AbstractEntityViewTest;
 import com.blazebit.persistence.view.testsuite.limit.model.DocumentLimitView;
@@ -87,6 +93,7 @@ public class LimitTest extends AbstractEntityViewTest {
     // OpenJPA has no function support
     public void testLimitJoin() {
         test(PersonLimitJoinView.class, null);
+        test(PersonLimitEntityTypeJoinView.class, null);
     }
 
     @Test
@@ -119,6 +126,14 @@ public class LimitTest extends AbstractEntityViewTest {
     // OpenJPA has no function support
     public void testLimitSelectBatch2() {
         test(PersonLimitSelectView.class, 2);
+        test(PersonLimitEntityTypeSelectView.class, 2);
+    }
+
+    @Test
+    @Category({ NoHibernate42.class, NoHibernate43.class, NoHibernate50.class, NoEclipselink.class, NoDatanucleus.class, NoOpenJPA.class })
+    // Hibernate before 5.1 rejects WITH clauses referencing two different FROM elements
+    public void testLimitSelectBatch2Path() {
+        test(PersonLimitPathSelectView.class, 2);
     }
 
     @Test
@@ -131,6 +146,20 @@ public class LimitTest extends AbstractEntityViewTest {
         test(PersonLimitSubselectView.class, null);
     }
 
+    @Test
+    @Category({ NoHibernate42.class, NoHibernate43.class, NoHibernate50.class, NoEclipselink.class, NoDatanucleus.class, NoOpenJPA.class })
+    // Hibernate before 5.1 rejects WITH clauses referencing two different FROM elements
+    public void testLimitSubselectPath() {
+        test(PersonLimitPathSubselectView.class, null);
+    }
+
+    @Test
+    @Category({ NoMySQLOld.class, NoEclipselink.class, NoDatanucleus.class, NoOpenJPA.class })
+    // The EntityType overload checks for lateral or LIMIT support even with a limit of one.
+    public void testLimitSubselectEntityType() {
+        test(PersonLimitEntityTypeSubselectView.class, null);
+    }
+
     private void test(Class<? extends PersonLimitView> clazz, Integer batchSize) {
         EntityViewManager evm = build(DocumentLimitView.class, clazz);
         if (batchSize == null) {
@@ -141,5 +170,63 @@ public class LimitTest extends AbstractEntityViewTest {
         assertEquals(1, list.size());
         assertEquals(1, list.get(0).getOwnedDocuments().size());
         assertEquals("doc2", list.get(0).getOwnedDocuments().get(0).getName());
+    }
+
+    @EntityView(Person.class)
+    public interface PersonLimitEntityTypeJoinView extends PersonLimitView {
+
+        @Limit(limit = "1", order = {"age", "id"})
+        @MappingCorrelated(correlationBasis = "this", correlator = DocumentEntityTypeCorrelationProvider.class, fetch = FetchStrategy.JOIN)
+        public List<DocumentLimitView> getOwnedDocuments();
+    }
+
+    @EntityView(Person.class)
+    public interface PersonLimitEntityTypeSelectView extends PersonLimitView {
+
+        @Limit(limit = "1", order = {"age", "id"})
+        @MappingCorrelated(correlationBasis = "this", correlator = DocumentEntityTypeCorrelationProvider.class, fetch = FetchStrategy.SELECT)
+        public List<DocumentLimitView> getOwnedDocuments();
+    }
+
+    @EntityView(Person.class)
+    public interface PersonLimitEntityTypeSubselectView extends PersonLimitView {
+
+        @Limit(limit = "1", order = {"age", "id"})
+        @MappingCorrelated(correlationBasis = "this", correlator = DocumentEntityTypeCorrelationProvider.class, fetch = FetchStrategy.SUBSELECT)
+        public List<DocumentLimitView> getOwnedDocuments();
+    }
+
+    @EntityView(Person.class)
+    public interface PersonLimitPathSelectView extends PersonLimitView {
+
+        @Limit(limit = "1", order = {"age", "id"})
+        @MappingCorrelated(correlationBasis = "this", correlator = DocumentPathCorrelationProvider.class, fetch = FetchStrategy.SELECT)
+        public List<DocumentLimitView> getOwnedDocuments();
+    }
+
+    @EntityView(Person.class)
+    public interface PersonLimitPathSubselectView extends PersonLimitView {
+
+        @Limit(limit = "1", order = {"age", "id"})
+        @MappingCorrelated(correlationBasis = "this", correlator = DocumentPathCorrelationProvider.class, fetch = FetchStrategy.SUBSELECT)
+        public List<DocumentLimitView> getOwnedDocuments();
+    }
+
+    public static class DocumentEntityTypeCorrelationProvider implements CorrelationProvider {
+
+        @Override
+        public void applyCorrelation(CorrelationBuilder correlationBuilder, String correlationExpression) {
+            correlationBuilder.correlate(emf.getMetamodel().entity(Document.class))
+                .on(correlationBuilder.getCorrelationAlias() + ".owner").eqExpression(correlationExpression)
+                .end();
+        }
+    }
+
+    public static class DocumentPathCorrelationProvider implements CorrelationProvider {
+
+        @Override
+        public void applyCorrelation(CorrelationBuilder correlationBuilder, String correlationExpression) {
+            correlationBuilder.correlate(correlationExpression + ".ownedDocuments").end();
+        }
     }
 }

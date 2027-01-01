@@ -329,7 +329,6 @@ public abstract class AbstractModificationCriteriaBuilder<T, X extends BaseModif
         return getWithReturningQuery(attribute, type).getSingleResult();
     }
 
-    @SuppressWarnings("unchecked")
     public <Z> TypedQuery<ReturningResult<Z>> getWithReturningQuery(String attribute, Class<Z> type) {
         if (attribute == null) {
             throw new NullPointerException("attribute");
@@ -361,7 +360,6 @@ public abstract class AbstractModificationCriteriaBuilder<T, X extends BaseModif
         return getWithReturningQuery(objectBuilder).getSingleResult();
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public <Z> TypedQuery<ReturningResult<Z>> getWithReturningQuery(ReturningObjectBuilder<Z> objectBuilder) {
         returningAttributes.clear();
         objectBuilder.applyReturning(this);
@@ -423,15 +421,14 @@ public abstract class AbstractModificationCriteriaBuilder<T, X extends BaseModif
         return new ArrayList<>(returningAttributes.values());
     }
     
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     private void validateReturningAttributes() {
         int attributeCount = returningAttributeBindingMap.size();
         if (attributeCount == 0) {
             throw new IllegalArgumentException("Invalid empty attributes");
         }
         
-        Set<Attribute<?, ?>> availableAttributes;
-        if (cteType == null || (availableAttributes = ((EntityType) cteType).getAttributes()).size() == returningAttributeBindingMap.size()) {
+        Set<? extends Attribute<?, ?>> availableAttributes;
+        if (cteType == null || (availableAttributes = cteType.getAttributes()).size() == returningAttributeBindingMap.size()) {
             return;
         }
         
@@ -485,7 +482,7 @@ public abstract class AbstractModificationCriteriaBuilder<T, X extends BaseModif
             throw new IllegalArgumentException("Invalid empty modificationQueryAttribute");
         }
 
-        ExtendedAttribute attributeEntry = attributeEntries.get(cteAttribute);
+        ExtendedAttribute<?, ?> attributeEntry = attributeEntries.get(cteAttribute);
 
         if (attributeEntry == null) {
             if (cteType.getAttribute(cteAttribute) != null) {
