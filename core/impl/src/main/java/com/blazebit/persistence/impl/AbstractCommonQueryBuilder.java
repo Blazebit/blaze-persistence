@@ -184,7 +184,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
     protected int maxResults = Integer.MAX_VALUE;
     protected boolean fromClassExplicitlySet = false;
 
-    protected final List<ExpressionTransformerGroup<?>> transformerGroups;
+    protected final List<ExpressionTransformerGroup<ExpressionModifier>> transformerGroups;
 
     // Cache
     protected String cachedQueryString;
@@ -275,7 +275,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         this.keysetManager = new KeysetManager(this, queryGenerator, parameterManager, mainQuery.jpaProvider, mainQuery.dbmsDialect);
 
         final SizeTransformationVisitor sizeTransformationVisitor = new SizeTransformationVisitor(mainQuery, subqueryInitFactory, joinManager, mainQuery.jpaProvider);
-        this.transformerGroups = Arrays.<ExpressionTransformerGroup<?>>asList(
+        this.transformerGroups = Arrays.<ExpressionTransformerGroup<ExpressionModifier>>asList(
                 new SimpleTransformerGroup(new OuterFunctionVisitor(joinManager)),
                 new SimpleTransformerGroup(new SubqueryRecursiveExpressionVisitor()),
                 new SizeTransformerGroup(sizeTransformationVisitor, this, orderByManager, selectManager, joinManager, groupByManager, parameterManager));
@@ -346,7 +346,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         this.keysetManager = new KeysetManager(this, queryGenerator, parameterManager, mainQuery.jpaProvider, mainQuery.dbmsDialect);
 
         final SizeTransformationVisitor sizeTransformationVisitor = new SizeTransformationVisitor(mainQuery, subqueryInitFactory, joinManager, mainQuery.jpaProvider);
-        this.transformerGroups = Arrays.<ExpressionTransformerGroup<?>>asList(
+        this.transformerGroups = Arrays.<ExpressionTransformerGroup<ExpressionModifier>>asList(
                 new SimpleTransformerGroup(new OuterFunctionVisitor(joinManager)),
                 new SimpleTransformerGroup(new SubqueryRecursiveExpressionVisitor()),
                 new SizeTransformerGroup(sizeTransformationVisitor, this, orderByManager, selectManager, joinManager, groupByManager, parameterManager));
@@ -1946,19 +1946,16 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return with(entityClass, alias, true, joinManager, false, joinManager.joinOn((BuilderType) this, base, entityClass, alias, type, false));
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinOnEntitySubquery(Class<?> clazz, String alias, JoinType type) {
-        return (Z) joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, null, type);
+        return this.<Z>joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, null, type);
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinOnEntitySubquery(String base, Class<?> entityClass, String alias, JoinType type) {
-        return (Z) joinOnEntitySubquery(base, entityClass, alias, null, type);
+        return this.<Z>joinOnEntitySubquery(base, entityClass, alias, null, type);
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinOnEntitySubquery(Class<?> clazz, String alias, String subqueryAlias, JoinType type) {
-        return (Z) joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
+        return this.<Z>joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
     }
 
     @SuppressWarnings("unchecked")
@@ -2000,19 +1997,16 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return with(entityClass, alias, true, joinManager, false, joinManager.joinOn((BuilderType) this, base, entityClass, alias, type, false));
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinOnEntitySubquery(EntityType<?> clazz, String alias, JoinType type) {
-        return (Z) joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, null, type);
+        return this.<Z>joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, null, type);
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinOnEntitySubquery(String base, EntityType<?> entityClass, String alias, JoinType type) {
-        return (Z) joinOnEntitySubquery(base, entityClass, alias, null, type);
+        return this.<Z>joinOnEntitySubquery(base, entityClass, alias, null, type);
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinOnEntitySubquery(EntityType<?> clazz, String alias, String subqueryAlias, JoinType type) {
-        return (Z) joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
+        return this.<Z>joinOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
     }
 
     @SuppressWarnings("unchecked")
@@ -2053,9 +2047,8 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return joinManager.joinOn((BuilderType) this, correlationPath, alias, subqueryAlias, type);
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinLateralOnEntitySubquery(Class<?> clazz, String alias, String subqueryAlias, JoinType type) {
-        return (Z) joinLateralOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
+        return this.<Z>joinLateralOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
     }
 
     @SuppressWarnings("unchecked")
@@ -2096,9 +2089,8 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return with(entityClass, alias, true, joinManager, true, joinManager.joinOn((BuilderType) this, base, entityClass, alias, type, true).onExpression("1=1").end());
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<JoinOnBuilder<BuilderType>, ? extends Z>> Z joinLateralOnEntitySubquery(EntityType<?> clazz, String alias, String subqueryAlias, JoinType type) {
-        return (Z) (Object) joinLateralOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
+        return this.<Z>joinLateralOnEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
     }
 
     @SuppressWarnings("unchecked")
@@ -2143,9 +2135,8 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         return joinManager.join((BuilderType) this, correlationPath, alias, subqueryAlias, type);
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<BuilderType, ? extends Z>> Z joinLateralEntitySubquery(Class<?> clazz, String alias, String subqueryAlias, JoinType type) {
-        return (Z) joinLateralEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
+        return this.<Z>joinLateralEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
     }
 
     @SuppressWarnings("unchecked")
@@ -2157,9 +2148,8 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
         }
     }
 
-    @SuppressWarnings("unchecked")
     public <Z extends BaseFromQueryBuilder<BuilderType, ? extends Z>> Z joinLateralEntitySubquery(EntityType<?> clazz, String alias, String subqueryAlias, JoinType type) {
-        return (Z) joinLateralEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
+        return this.<Z>joinLateralEntitySubquery(joinManager.getRootNodeOrFail("An explicit base join node is required when multiple root nodes are used!").getAlias(), clazz, alias, subqueryAlias, type);
     }
 
     @SuppressWarnings("unchecked")
@@ -2770,8 +2760,7 @@ public abstract class AbstractCommonQueryBuilder<QueryResultType, BuilderType, S
 
         int size = transformerGroups.size();
         for (int i = 0; i < size; i++) {
-            @SuppressWarnings("unchecked")
-            ExpressionTransformerGroup<ExpressionModifier> transformerGroup = (ExpressionTransformerGroup<ExpressionModifier>) transformerGroups.get(i);
+            ExpressionTransformerGroup<ExpressionModifier> transformerGroup = transformerGroups.get(i);
             transformerGroup.beforeTransformationGroup();
 
             transformerGroup.applyExpressionTransformer(joinManager);

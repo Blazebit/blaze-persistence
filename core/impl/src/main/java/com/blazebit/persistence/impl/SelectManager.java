@@ -409,25 +409,25 @@ public class SelectManager<T> extends AbstractManager<SelectInfo> {
         }
     }
 
-    @SuppressWarnings("unchecked")
     <X> SubqueryInitiator<X> selectSubquery(X builder, final String selectAlias) {
         verifyBuilderEnded();
         clearDefaultSelects();
 
-        subqueryBuilderListener = new SelectSubqueryBuilderListener<X>(selectAlias);
-        SubqueryInitiator<X> initiator = subqueryInitFactory.createSubqueryInitiator(builder, (SubqueryBuilderListener<X>) subqueryBuilderListener, false, ClauseType.SELECT);
-        subqueryBuilderListener.onInitiatorStarted(initiator);
+        SubqueryBuilderListenerImpl<X> listener = new SelectSubqueryBuilderListener<X>(selectAlias);
+        subqueryBuilderListener = listener;
+        SubqueryInitiator<X> initiator = subqueryInitFactory.createSubqueryInitiator(builder, listener, false, ClauseType.SELECT);
+        listener.onInitiatorStarted(initiator);
         return initiator;
     }
 
-    @SuppressWarnings("unchecked")
     <X> SubqueryInitiator<X> selectSubquery(X builder, String subqueryAlias, Expression expression, String selectAlias) {
         verifyBuilderEnded();
         clearDefaultSelects();
 
-        subqueryBuilderListener = new SuperExpressionSelectSubqueryBuilderListener<X>(subqueryAlias, expression, selectAlias);
-        SubqueryInitiator<X> initiator = subqueryInitFactory.createSubqueryInitiator(builder, (SubqueryBuilderListener<X>) subqueryBuilderListener, false, ClauseType.SELECT);
-        subqueryBuilderListener.onInitiatorStarted(initiator);
+        SubqueryBuilderListenerImpl<X> listener = new SuperExpressionSelectSubqueryBuilderListener<X>(subqueryAlias, expression, selectAlias);
+        subqueryBuilderListener = listener;
+        SubqueryInitiator<X> initiator = subqueryInitFactory.createSubqueryInitiator(builder, listener, false, ClauseType.SELECT);
+        listener.onInitiatorStarted(initiator);
         return initiator;
     }
 
@@ -446,25 +446,25 @@ public class SelectManager<T> extends AbstractManager<SelectInfo> {
         return initiator;
     }
 
-    @SuppressWarnings("unchecked")
     <X> SubqueryBuilder<X> selectSubquery(X builder, final String selectAlias, FullQueryBuilder<?, ?> criteriaBuilder) {
         verifyBuilderEnded();
         clearDefaultSelects();
 
-        subqueryBuilderListener = new SelectSubqueryBuilderListener<X>(selectAlias);
-        SubqueryBuilderImpl<X> subqueryBuilder = subqueryInitFactory.createSubqueryBuilder(builder, (SubqueryBuilderListener<X>) subqueryBuilderListener, false, criteriaBuilder, ClauseType.SELECT);
-        subqueryBuilderListener.onBuilderStarted((SubqueryInternalBuilder) subqueryBuilder);
+        SubqueryBuilderListenerImpl<X> listener = new SelectSubqueryBuilderListener<X>(selectAlias);
+        subqueryBuilderListener = listener;
+        SubqueryBuilderImpl<X> subqueryBuilder = subqueryInitFactory.createSubqueryBuilder(builder, listener, false, criteriaBuilder, ClauseType.SELECT);
+        listener.onBuilderStarted(subqueryBuilder);
         return subqueryBuilder;
     }
 
-    @SuppressWarnings("unchecked")
     <X> SubqueryBuilder<X> selectSubquery(X builder, String subqueryAlias, Expression expression, String selectAlias, FullQueryBuilder<?, ?> criteriaBuilder) {
         verifyBuilderEnded();
         clearDefaultSelects();
 
-        subqueryBuilderListener = new SuperExpressionSelectSubqueryBuilderListener<X>(subqueryAlias, expression, selectAlias);
-        SubqueryBuilderImpl<X> subqueryBuilder = subqueryInitFactory.createSubqueryBuilder(builder, (SubqueryBuilderListener<X>) subqueryBuilderListener, false, criteriaBuilder, ClauseType.SELECT);
-        subqueryBuilderListener.onBuilderStarted((SubqueryInternalBuilder) subqueryBuilder);
+        SubqueryBuilderListenerImpl<X> listener = new SuperExpressionSelectSubqueryBuilderListener<X>(subqueryAlias, expression, selectAlias);
+        subqueryBuilderListener = listener;
+        SubqueryBuilderImpl<X> subqueryBuilder = subqueryInitFactory.createSubqueryBuilder(builder, listener, false, criteriaBuilder, ClauseType.SELECT);
+        listener.onBuilderStarted(subqueryBuilder);
         return subqueryBuilder;
     }
 
